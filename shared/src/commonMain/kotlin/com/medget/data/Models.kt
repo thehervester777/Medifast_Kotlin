@@ -167,11 +167,45 @@ data class Order(
     val lines: List<OrderLine>,
     val deliverTo: String,
     val payment: PaymentMethod = PaymentMethod.CashOnDelivery,
+    /** Extra discount on the whole order (cart-value and tier offers), in Taka. */
+    val discount: Int = 0,
+    val deliveryCharge: Int = 0,
 ) {
-    val total: Int get() = lines.sumOf { it.total }
+    /** Sum of the lines, before the order discount and delivery charge. */
+    val linesTotal: Int get() = lines.sumOf { it.total }
+    val total: Int get() = linesTotal - discount + deliveryCharge
     val mrpTotal: Int get() = lines.sumOf { it.mrp * it.qty }
-    val saved: Int get() = mrpTotal - total
+    val saved: Int get() = mrpTotal - linesTotal + discount
 }
+
+/** What the server says about the service itself: set while the distributor has switched the app into maintenance. */
+@Serializable
+data class MaintenanceStatus(val maintenance: Boolean = false, val message: String = "", val until: Long? = null)
+
+/** The price of the bag as the server will charge it: offers and the delivery charge for the pharmacy's area. */
+@Immutable
+@Serializable
+data class Quote(
+    val subtotal: Int,
+    val discount: Int = 0,
+    val discountTitle: String? = null,
+    val delivery: Int = 0,
+    val total: Int,
+    val nextOffer: NextOffer? = null,
+)
+
+@Immutable
+@Serializable
+data class NextOffer(val needed: Int, val percent: Double, val title: String = "")
+
+@Serializable
+data class GeoArea(val name: String, val standard: Int = 0, val express: Int = 0)
+
+@Serializable
+data class GeoDistrict(val name: String, val areas: List<GeoArea> = emptyList())
+
+@Serializable
+data class GeoDivision(val name: String, val districts: List<GeoDistrict> = emptyList())
 
 @Serializable
 data class PlaceOrderRequest(val lines: List<PlaceOrderLine>, val deliverTo: String, val payment: PaymentMethod)

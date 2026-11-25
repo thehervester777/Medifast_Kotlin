@@ -3,10 +3,14 @@ package com.medget.data.api
 import com.medget.data.Brand
 import com.medget.data.Category
 import com.medget.data.ContactMessage
+import com.medget.data.GeoDivision
 import com.medget.data.HomeFeed
+import com.medget.data.MaintenanceStatus
 import com.medget.data.Notice
 import com.medget.data.Order
+import com.medget.data.PlaceOrderLine
 import com.medget.data.PlaceOrderRequest
+import com.medget.data.Quote
 import com.medget.data.Product
 import com.medget.data.ProductQuery
 import com.medget.data.ProductRequest
@@ -58,6 +62,7 @@ class HttpMedgetApi(
     private val token: () -> String?,
     private val onUnauthorized: () -> Unit,
     engine: HttpClientEngine? = null,
+    private val onMaintenance: (ApiException.Maintenance) -> Unit = {},
 ) : MedgetApi {
 
     private val client: HttpClient = if (engine != null) HttpClient(engine) { configure() } else HttpClient { configure() }
@@ -80,7 +85,10 @@ class HttpMedgetApi(
     }
 
     @Serializable
-    private class ErrorBody(val message: String? = null)
+    private class ErrorBody(val message: String? = null, val until: Long? = null)
+
+    @Serializable
+    private class QuoteBody(val lines: List<PlaceOrderLine>)
 
     @Serializable
     private class LoginBody(val phone: String, val password: String)
@@ -119,6 +127,14 @@ class HttpMedgetApi(
             response.status == HttpStatusCode.Unauthorized -> {
                 onUnauthorized()
                 throw ApiException.Unauthorized()
+            }
+            response.status == HttpStatusCode.ServiceUnavailable -> {
+                // 503 with a message means "maintenance"; a bare 503 is just a server problem.
+                val body = runCatching { ApiJson.decodeFromString(ErrorBody.serializer(), response.bodyAsText()) }.getOrNull()
+                if (body?.message == null) throw ApiException.Server(503)
+                val e = ApiException.Maintenance(body.message, body.until)
+                onMaintenance(e)
+                throw e
             }
             response.status.value in 400..499 -> {
                 val message = runCatching { ApiJson.decodeFromString(ErrorBody.serializer(), response.bodyAsText()).message }.getOrNull()
@@ -174,6 +190,12 @@ class HttpMedgetApi(
     override suspend fun product(id: String): Product = send { get("products/$id") }.body()
 
     override suspend fun placeOrder(request: PlaceOrderRequest): Order = send { post("orders") { setBody(request) } }.body()
+
+    override suspend fun quote(lines: List<PlaceOrderLine>): Quote = send { post("orders/quote") { setBody(QuoteBody(lines)) } }.body()
+
+    override suspend fun status(): MaintenanceStatus = send { get("status") }.body()
+
+    override suspend fun locations(): List<GeoDivision> = send { get("locations") }.body()
 
     override suspend fun orders(): List<Order> = send { get("orders") }.body()
 

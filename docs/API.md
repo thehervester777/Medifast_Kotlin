@@ -5,6 +5,8 @@ endpoints; the app's client is `shared/src/commonMain/kotlin/com/medget/data/api
 Until a base URL is configured the app runs on a built-in demo backend
 (`FakeMedgetApi.kt`) that follows the same rules, so it doubles as a reference implementation.
 
+> **Reference server:** the MediFast admin panel (medifast-admin/web) implements this contract at `/api/v1/` on its own data, so the app can run against it end to end (see the README's *Connect to the MediFast admin panel*).
+
 ## Conventions
 
 | | |

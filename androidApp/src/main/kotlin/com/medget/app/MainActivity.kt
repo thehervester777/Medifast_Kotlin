@@ -17,6 +17,7 @@ import com.google.firebase.FirebaseApp
 import com.google.firebase.messaging.FirebaseMessaging
 import com.medget.AndroidPlatform
 import com.medget.DeepLinks
+import com.medget.data.AppConfig
 import com.medget.MedgetApp
 import com.medget.Notifier
 import com.medget.PushTokens
@@ -32,6 +33,7 @@ class MainActivity : ComponentActivity() {
         )
         super.onCreate(savedInstanceState)
         AndroidPlatform.init(this)
+        AppConfig.API_BASE_URL = BuildConfig.MEDGET_API_URL
         Notifier.smallIcon = R.drawable.ic_stat_medget
         Notifier.permissionRequester = ::askForNotifications
         fetchPushToken()

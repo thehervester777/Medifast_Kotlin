@@ -763,8 +763,8 @@ private fun ProductContent(product: Product, route: ProductRoute, list: androidx
                 Txt(product.name, display(21f, lineHeight = 28f))
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Row(Modifier.weight(1f), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Txt(taka(product.price), display(32f, lineHeight = 38f, tracking = -0.03f))
-                        Txt(taka(product.mrp), ui(15f, 600, Palette.Slate), Modifier.padding(bottom = 6.dp), strike = true)
+                        Txt(taka(product.price), display(32f, lineHeight = 38f, tracking = -0.03f), Modifier.weight(1f, fill = false), maxLines = 1, fit = true)
+                        Txt(taka(product.mrp), ui(15f, 600, Palette.Slate), Modifier.padding(bottom = 6.dp).weight(1f, fill = false), maxLines = 1, strike = true, fit = true)
                     }
                     if (product.discount > 0) {
                         TintChip(stringResource(Res.string.save_percent, "${product.discount}%"), Icons.Tag, height = 32.dp, fontSize = 13f)

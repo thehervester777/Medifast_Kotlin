@@ -15,6 +15,8 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -85,6 +87,7 @@ import com.medget.ui.ContactScreen
 import com.medget.ui.ForgotScreen
 import com.medget.ui.LoginScreen
 import com.medget.ui.MainShell
+import com.medget.ui.MaintenanceOverlay
 import com.medget.ui.NotificationsScreen
 import com.medget.ui.OrderDetailsScreen
 import com.medget.ui.OrderSuccessScreen
@@ -100,24 +103,28 @@ import com.medget.ui.SplashScreen
 import com.medget.ui.UpdateProfileScreen
 import com.medget.ui.VerifyScreen
 
-// The Utaka feel: the screen you leave fades out quickly, the one you open fades in while gliding
-// the last ~28dp into place from the side you're heading (from the right going in, from the left
-// coming back).
-private const val FadeInMs = 320
-private const val GlideMs = 480
-private const val FadeOutMs = 140
+// Opening a screen: it fades in over the current one while gliding the last ~28dp into place from
+// the right; the screen underneath stays exactly where it is until it's covered.
+// Going back (button or swipe): the screen underneath is there at once, fully drawn, and the one
+// you leave fades out while drifting a little to the right on top of it. Nothing ever passes
+// through an empty frame, so a picture flying back to its card always lands on a visible screen.
+// During an Android back swipe the leave animation follows the finger.
+private const val FadeInMs = 240
+private const val GlideMs = 420
+private const val LeaveFadeMs = 220
+private const val LeaveSlideMs = 300
 
 private val push: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = {
     fadeIn(tween(FadeInMs, easing = Ease.Css)) + slideInHorizontally(tween(GlideMs, easing = Ease.Smooth)) { it / 14 }
 }
 private val pushAway: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = {
-    fadeOut(tween(FadeOutMs))
+    ExitTransition.KeepUntilTransitionsFinished
 }
 private val popIn: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = {
-    fadeIn(tween(FadeInMs, easing = Ease.Css)) + slideInHorizontally(tween(GlideMs, easing = Ease.Smooth)) { -it / 14 }
+    EnterTransition.None
 }
 private val popAway: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = {
-    fadeOut(tween(FadeOutMs))
+    fadeOut(tween(LeaveFadeMs, easing = Ease.Css)) + slideOutHorizontally(tween(LeaveSlideMs, easing = Ease.Smooth)) { it / 10 }
 }
 
 /** Jumps between whole flows (splash → log in → shop, order placed): a slower fade with a small rise. */
@@ -125,7 +132,7 @@ private val reveal: AnimatedContentTransitionScope<NavBackStackEntry>.() -> Ente
     fadeIn(tween(400, easing = Ease.Css)) + slideInVertically(tween(560, easing = Ease.Smooth)) { it / 52 }
 }
 private val conceal: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = {
-    fadeOut(tween(FadeOutMs))
+    fadeOut(tween(300, easing = Ease.Css))
 }
 
 private inline fun <reified T : Any> NavGraphBuilder.screen(
@@ -243,6 +250,7 @@ fun MedgetApp(startDestination: Any? = null, configure: (AppStore) -> Unit = {})
                     }
                 }
             }
+            MaintenanceOverlay()
             OfflineBanner(Modifier.align(Alignment.TopCenter))
         }
     }
@@ -291,14 +299,17 @@ private fun PersistentShell(controller: NavHostController, shell: ShellState) {
                 launch { shell.riseY.animateTo(0f, tween(560, easing = Ease.Smooth)) }
                 shell.alpha.animateTo(1f, tween(400, easing = Ease.Css))
             } else {
-                // Back from a screen pushed over the tabs: glide in from the left.
+                // Back from a screen over the tabs: they're simply there, as they were, while the
+                // screen on top fades away.
                 shell.riseY.snapTo(0f)
-                if (shell.alpha.value < 0.05f) shell.shiftX.snapTo(-1f / 14)
-                launch { shell.shiftX.animateTo(0f, tween(GlideMs, easing = Ease.Smooth)) }
-                shell.alpha.animateTo(1f, tween(FadeInMs, easing = Ease.Css))
+                shell.shiftX.snapTo(0f)
+                shell.alpha.snapTo(1f)
             }
         } else {
-            shell.alpha.animateTo(0f, tween(FadeOutMs))
+            // A screen is opening over the tabs: stay in place underneath until it has covered
+            // them, then stop drawing.
+            delay(GlideMs.toLong() + 40)
+            shell.alpha.snapTo(0f)
         }
     }
     val gate = remember(shell) { MotionGate { shell.alpha.value > 0f } }

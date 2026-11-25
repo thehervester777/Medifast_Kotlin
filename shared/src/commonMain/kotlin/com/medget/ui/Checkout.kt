@@ -62,24 +62,157 @@ import com.medget.design.taka
 import com.medget.design.tap
 import com.medget.design.ui
 import com.medget.resources.Res
+import com.medget.resources.delivery_charge
+import com.medget.resources.delivery_free
+import com.medget.resources.delivery_charge
+import com.medget.resources.order_discount
+import com.medget.resources.delivery_charge
+import com.medget.resources.delivery_free
+import com.medget.resources.delivery_charge
 import com.medget.resources.slide_to_order
+import com.medget.resources.delivery_charge
+import com.medget.resources.delivery_free
+import com.medget.resources.delivery_charge
+import com.medget.resources.order_discount
+import com.medget.resources.delivery_charge
+import com.medget.resources.delivery_free
+import com.medget.resources.delivery_charge
 import com.medget.resources.slide_to_order_hint
+import com.medget.resources.delivery_charge
+import com.medget.resources.delivery_free
+import com.medget.resources.delivery_charge
+import com.medget.resources.order_discount
+import com.medget.resources.delivery_charge
+import com.medget.resources.delivery_free
+import com.medget.resources.delivery_charge
 import com.medget.resources.add_address
+import com.medget.resources.delivery_charge
+import com.medget.resources.delivery_free
+import com.medget.resources.delivery_charge
+import com.medget.resources.order_discount
+import com.medget.resources.delivery_charge
+import com.medget.resources.delivery_free
+import com.medget.resources.delivery_charge
 import com.medget.resources.cash_on_delivery
+import com.medget.resources.delivery_charge
+import com.medget.resources.delivery_free
+import com.medget.resources.delivery_charge
+import com.medget.resources.order_discount
+import com.medget.resources.delivery_charge
+import com.medget.resources.delivery_free
+import com.medget.resources.delivery_charge
 import com.medget.resources.cash_on_delivery_body
+import com.medget.resources.delivery_charge
+import com.medget.resources.delivery_free
+import com.medget.resources.delivery_charge
+import com.medget.resources.order_discount
+import com.medget.resources.delivery_charge
+import com.medget.resources.delivery_free
+import com.medget.resources.delivery_charge
 import com.medget.resources.change
+import com.medget.resources.delivery_charge
+import com.medget.resources.delivery_free
+import com.medget.resources.delivery_charge
+import com.medget.resources.order_discount
+import com.medget.resources.delivery_charge
+import com.medget.resources.delivery_free
+import com.medget.resources.delivery_charge
 import com.medget.resources.checkout
+import com.medget.resources.delivery_charge
+import com.medget.resources.delivery_free
+import com.medget.resources.delivery_charge
+import com.medget.resources.order_discount
+import com.medget.resources.delivery_charge
+import com.medget.resources.delivery_free
+import com.medget.resources.delivery_charge
 import com.medget.resources.credit
+import com.medget.resources.delivery_charge
+import com.medget.resources.delivery_free
+import com.medget.resources.delivery_charge
+import com.medget.resources.order_discount
+import com.medget.resources.delivery_charge
+import com.medget.resources.delivery_free
+import com.medget.resources.delivery_charge
 import com.medget.resources.credit_body
+import com.medget.resources.delivery_charge
+import com.medget.resources.delivery_free
+import com.medget.resources.delivery_charge
+import com.medget.resources.order_discount
+import com.medget.resources.delivery_charge
+import com.medget.resources.delivery_free
+import com.medget.resources.delivery_charge
 import com.medget.resources.deliver_to
+import com.medget.resources.delivery_charge
+import com.medget.resources.delivery_free
+import com.medget.resources.delivery_charge
+import com.medget.resources.order_discount
+import com.medget.resources.delivery_charge
+import com.medget.resources.delivery_free
+import com.medget.resources.delivery_charge
 import com.medget.resources.discount
+import com.medget.resources.delivery_charge
+import com.medget.resources.delivery_free
+import com.medget.resources.delivery_charge
+import com.medget.resources.order_discount
+import com.medget.resources.delivery_charge
+import com.medget.resources.delivery_free
+import com.medget.resources.delivery_charge
 import com.medget.resources.error_need_address
+import com.medget.resources.delivery_charge
+import com.medget.resources.delivery_free
+import com.medget.resources.delivery_charge
+import com.medget.resources.order_discount
+import com.medget.resources.delivery_charge
+import com.medget.resources.delivery_free
+import com.medget.resources.delivery_charge
 import com.medget.resources.items_count
+import com.medget.resources.delivery_charge
+import com.medget.resources.delivery_free
+import com.medget.resources.delivery_charge
+import com.medget.resources.order_discount
+import com.medget.resources.delivery_charge
+import com.medget.resources.delivery_free
+import com.medget.resources.delivery_charge
 import com.medget.resources.order_total
+import com.medget.resources.delivery_charge
+import com.medget.resources.delivery_free
+import com.medget.resources.delivery_charge
+import com.medget.resources.order_discount
+import com.medget.resources.delivery_charge
+import com.medget.resources.delivery_free
+import com.medget.resources.delivery_charge
 import com.medget.resources.payment_method
+import com.medget.resources.delivery_charge
+import com.medget.resources.delivery_free
+import com.medget.resources.delivery_charge
+import com.medget.resources.order_discount
+import com.medget.resources.delivery_charge
+import com.medget.resources.delivery_free
+import com.medget.resources.delivery_charge
 import com.medget.resources.placing_order
+import com.medget.resources.delivery_charge
+import com.medget.resources.delivery_free
+import com.medget.resources.delivery_charge
+import com.medget.resources.order_discount
+import com.medget.resources.delivery_charge
+import com.medget.resources.delivery_free
+import com.medget.resources.delivery_charge
 import com.medget.resources.review_order
+import com.medget.resources.delivery_charge
+import com.medget.resources.delivery_free
+import com.medget.resources.delivery_charge
+import com.medget.resources.order_discount
+import com.medget.resources.delivery_charge
+import com.medget.resources.delivery_free
+import com.medget.resources.delivery_charge
 import com.medget.resources.subtotal_mrp
+import com.medget.resources.delivery_charge
+import com.medget.resources.delivery_free
+import com.medget.resources.delivery_charge
+import com.medget.resources.order_discount
+import com.medget.resources.delivery_charge
+import com.medget.resources.delivery_free
+import com.medget.resources.delivery_charge
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.pluralStringResource
@@ -171,10 +304,12 @@ fun BoxScope.CheckoutSheet() {
                 val save = store.cartMrp - store.cartTotal
                 SummaryRow(stringResource(Res.string.subtotal_mrp), taka(store.cartMrp))
                 if (save > 0) SummaryRow(stringResource(Res.string.discount), "−" + taka(save), Palette.RedDeep, 800)
+                if (store.orderDiscount > 0) SummaryRow(stringResource(Res.string.order_discount), "\u2212" + taka(store.orderDiscount), Palette.RedDeep, 800)
+                store.deliveryCharge?.let { SummaryRow(stringResource(Res.string.delivery_charge), if (it == 0) stringResource(Res.string.delivery_free) else taka(it), Palette.Slate, 600) }
                 Hairline(Modifier.padding(vertical = 6.dp))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Txt(stringResource(Res.string.order_total), ui(15f, 800, Palette.Ink), Modifier.weight(1f))
-                    RollingNumber(store.cartTotal, display(22f, lineHeight = 28f), format = ::taka)
+                    RollingNumber(store.payable, display(22f, lineHeight = 28f), format = ::taka)
                 }
             }
             if (needAddress) ErrorLine(stringResource(Res.string.error_need_address))
@@ -184,7 +319,7 @@ fun BoxScope.CheckoutSheet() {
             // Slide to place the order; a missing address or a failed order sends the thumb back.
             SlideToConfirm(
                 stringResource(if (placing) Res.string.placing_order else Res.string.slide_to_order),
-                stringResource(Res.string.slide_to_order_hint, taka(store.cartTotal)),
+                stringResource(Res.string.slide_to_order_hint, taka(store.payable)),
                 {
                     error = null
                     needAddress = addressLine(store.profile).isEmpty()

@@ -64,7 +64,7 @@ Medifast_Kotlin/
 
 | What | Where |
 |---|---|
-| **Backend URL** | `shared/src/commonMain/kotlin/com/medget/data/Config.kt` → `API_BASE_URL`. Leave it empty to use the built-in demo backend. The API is described in [`docs/API.md`](docs/API.md). |
+| **Backend URL** | `AppConfig.API_BASE_URL` (`shared/.../data/Config.kt`) is empty by default = the built-in demo backend. On Android it is set from the build: `./scripts/release.ps1 -Connect` (or `-ApiUrl …`), see *Connect to the MediFast admin panel*. The API is described in [`docs/API.md`](docs/API.md). |
 | Order status polling | Same file: `ORDER_SYNC_SECONDS_LIVE` (default 60 s). |
 | Push notifications | Put the Firebase project's `google-services.json` in `androidApp/` (see below). |
 | Play Store signing | `androidApp/keystore.properties` (see below). |
@@ -81,6 +81,18 @@ With no `API_BASE_URL` the app runs on an offline demo backend that keeps its da
 - Any 6-digit code passes phone verification.
 - Placed orders move through their statuses over about an hour and raise notifications.
 - Catalogue, prices and contact details are placeholders (`SampleData.kt`).
+
+### Connect to the MediFast admin panel
+
+The admin panel (`D:\MediFast\medifast-admin\web`) serves this app's API at `/api/v1/` from its own
+data, so the app and the panel share pharmacies, catalogue, orders and support messages:
+
+1. In the panel folder: `npm run build`, then `npm start` (listens on port 3000).
+2. Build the app against it: `./scripts/release.ps1 -Connect` (phone on the same Wi-Fi as the
+   computer; allow port 3000 through Windows Firewall) → `dist/Medget-connected.apk`.
+   For the Android emulator use `./scripts/release.ps1 -ApiUrl http://10.0.2.2:3000/api/v1/`.
+3. Sign in with **01700000000 / demo1234**. Orders placed in the app appear in the panel's Orders
+   (Pending); moving them to Accepted / In Process / In-Transit / Delivered updates the app's tracker.
 
 ## Run on Android
 

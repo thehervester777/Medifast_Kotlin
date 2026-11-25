@@ -26,6 +26,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -85,20 +86,125 @@ import com.medget.design.taka
 import com.medget.design.tap
 import com.medget.design.ui
 import com.medget.resources.Res
+import com.medget.resources.add_more_for_offer
+import com.medget.resources.delivery_free
+import com.medget.resources.add_more_for_offer
+import com.medget.resources.order_discount
+import com.medget.resources.add_more_for_offer
+import com.medget.resources.delivery_free
+import com.medget.resources.add_more_for_offer
 import com.medget.resources.add_address
+import com.medget.resources.add_more_for_offer
+import com.medget.resources.delivery_free
+import com.medget.resources.add_more_for_offer
+import com.medget.resources.order_discount
+import com.medget.resources.add_more_for_offer
+import com.medget.resources.delivery_free
+import com.medget.resources.add_more_for_offer
 import com.medget.resources.calculated_at_checkout
+import com.medget.resources.add_more_for_offer
+import com.medget.resources.delivery_free
+import com.medget.resources.add_more_for_offer
+import com.medget.resources.order_discount
+import com.medget.resources.add_more_for_offer
+import com.medget.resources.delivery_free
+import com.medget.resources.add_more_for_offer
 import com.medget.resources.cart_empty_body
+import com.medget.resources.add_more_for_offer
+import com.medget.resources.delivery_free
+import com.medget.resources.add_more_for_offer
+import com.medget.resources.order_discount
+import com.medget.resources.add_more_for_offer
+import com.medget.resources.delivery_free
+import com.medget.resources.add_more_for_offer
 import com.medget.resources.cart_empty_title
+import com.medget.resources.add_more_for_offer
+import com.medget.resources.delivery_free
+import com.medget.resources.add_more_for_offer
+import com.medget.resources.order_discount
+import com.medget.resources.add_more_for_offer
+import com.medget.resources.delivery_free
+import com.medget.resources.add_more_for_offer
 import com.medget.resources.checkout
+import com.medget.resources.add_more_for_offer
+import com.medget.resources.delivery_free
+import com.medget.resources.add_more_for_offer
+import com.medget.resources.order_discount
+import com.medget.resources.add_more_for_offer
+import com.medget.resources.delivery_free
+import com.medget.resources.add_more_for_offer
 import com.medget.resources.deliver_to
+import com.medget.resources.add_more_for_offer
+import com.medget.resources.delivery_free
+import com.medget.resources.add_more_for_offer
+import com.medget.resources.order_discount
+import com.medget.resources.add_more_for_offer
+import com.medget.resources.delivery_free
+import com.medget.resources.add_more_for_offer
 import com.medget.resources.delivery_charge
+import com.medget.resources.add_more_for_offer
+import com.medget.resources.delivery_free
+import com.medget.resources.add_more_for_offer
+import com.medget.resources.order_discount
+import com.medget.resources.add_more_for_offer
+import com.medget.resources.delivery_free
+import com.medget.resources.add_more_for_offer
 import com.medget.resources.discount
+import com.medget.resources.add_more_for_offer
+import com.medget.resources.delivery_free
+import com.medget.resources.add_more_for_offer
+import com.medget.resources.order_discount
+import com.medget.resources.add_more_for_offer
+import com.medget.resources.delivery_free
+import com.medget.resources.add_more_for_offer
 import com.medget.resources.items_count
+import com.medget.resources.add_more_for_offer
+import com.medget.resources.delivery_free
+import com.medget.resources.add_more_for_offer
+import com.medget.resources.order_discount
+import com.medget.resources.add_more_for_offer
+import com.medget.resources.delivery_free
+import com.medget.resources.add_more_for_offer
 import com.medget.resources.my_bag
+import com.medget.resources.add_more_for_offer
+import com.medget.resources.delivery_free
+import com.medget.resources.add_more_for_offer
+import com.medget.resources.order_discount
+import com.medget.resources.add_more_for_offer
+import com.medget.resources.delivery_free
+import com.medget.resources.add_more_for_offer
 import com.medget.resources.start_shopping
+import com.medget.resources.add_more_for_offer
+import com.medget.resources.delivery_free
+import com.medget.resources.add_more_for_offer
+import com.medget.resources.order_discount
+import com.medget.resources.add_more_for_offer
+import com.medget.resources.delivery_free
+import com.medget.resources.add_more_for_offer
 import com.medget.resources.subtotal_mrp
+import com.medget.resources.add_more_for_offer
+import com.medget.resources.delivery_free
+import com.medget.resources.add_more_for_offer
+import com.medget.resources.order_discount
+import com.medget.resources.add_more_for_offer
+import com.medget.resources.delivery_free
+import com.medget.resources.add_more_for_offer
 import com.medget.resources.total_caps
+import com.medget.resources.add_more_for_offer
+import com.medget.resources.delivery_free
+import com.medget.resources.add_more_for_offer
+import com.medget.resources.order_discount
+import com.medget.resources.add_more_for_offer
+import com.medget.resources.delivery_free
+import com.medget.resources.add_more_for_offer
 import com.medget.resources.you_save
+import com.medget.resources.add_more_for_offer
+import com.medget.resources.delivery_free
+import com.medget.resources.add_more_for_offer
+import com.medget.resources.order_discount
+import com.medget.resources.add_more_for_offer
+import com.medget.resources.delivery_free
+import com.medget.resources.add_more_for_offer
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -112,6 +218,8 @@ fun CartTab() {
     val store = LocalStore.current
     val lines = store.cart
     val empty = lines.isEmpty()
+    // The server prices the bag (offers, delivery to this pharmacy area); ask again after every change.
+    LaunchedEffect(lines.map { it.product.id to it.qty }) { store.refreshQuote() }
     ScreenSurface {
         LazyColumn(
             Modifier.fillMaxSize(),
@@ -163,7 +271,7 @@ fun CartTab() {
             enter = slideInVertically(tween(500, easing = Ease.Emphasized)) { it } + fadeIn(),
             exit = slideOutVertically(tween(320, easing = Ease.Emphasized)) { it } + fadeOut(),
         ) {
-            CheckoutBar(store.cartTotal) { store.checkoutOpen = true }
+            CheckoutBar(store.payable) { store.checkoutOpen = true }
         }
     }
 }
@@ -243,13 +351,26 @@ private fun DeliveryCard(modifier: Modifier) {
 private fun CartSummary(modifier: Modifier) {
     val store = LocalStore.current
     val mrp = store.cartMrp
-    val save = mrp - store.cartTotal
+    val save = mrp - store.cartTotal + store.orderDiscount
     Column(modifier.fillMaxWidth().glass(RoundedCornerShape(24.dp)).padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 10.dp)) {
         if (save > 0) TintChip(stringResource(Res.string.you_save, taka(save)), Icons.Tag, fontSize = 12.5f)
         Column(Modifier.padding(top = 8.dp)) {
             SummaryRow(stringResource(Res.string.subtotal_mrp), taka(mrp))
-            SummaryRow(stringResource(Res.string.discount), "âˆ’" + taka(save), Palette.RedDeep, 800)
-            SummaryRow(stringResource(Res.string.delivery_charge), stringResource(Res.string.calculated_at_checkout), Palette.Slate, 600)
+            SummaryRow(stringResource(Res.string.discount), "\u2212" + taka(mrp - store.cartTotal), Palette.RedDeep, 800)
+            if (store.orderDiscount > 0) SummaryRow(stringResource(Res.string.order_discount), "\u2212" + taka(store.orderDiscount), Palette.RedDeep, 800)
+            val delivery = store.deliveryCharge
+            SummaryRow(
+                stringResource(Res.string.delivery_charge),
+                when {
+                    delivery == null -> stringResource(Res.string.calculated_at_checkout)
+                    delivery == 0 -> stringResource(Res.string.delivery_free)
+                    else -> taka(delivery)
+                },
+                Palette.Slate, 600,
+            )
+        }
+        store.nextOffer?.let {
+            TintChip(stringResource(Res.string.add_more_for_offer, taka(it.needed), (if (it.percent % 1.0 == 0.0) it.percent.toInt().toString() else it.percent.toString()) + "%"), Icons.Tag, fontSize = 12.5f)
         }
     }
 }

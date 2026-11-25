@@ -6,13 +6,17 @@ import com.medget.data.Brand
 import com.medget.data.Category
 import com.medget.data.Collection
 import com.medget.data.ContactMessage
+import com.medget.data.GeoDivision
 import com.medget.data.HomeFeed
+import com.medget.data.MaintenanceStatus
 import com.medget.data.Notice
 import com.medget.data.NoticeKind
 import com.medget.data.Order
 import com.medget.data.OrderLine
 import com.medget.data.OrderStatus
+import com.medget.data.PlaceOrderLine
 import com.medget.data.PlaceOrderRequest
+import com.medget.data.Quote
 import com.medget.data.Product
 import com.medget.data.ProductQuery
 import com.medget.data.ProductRequest
@@ -248,6 +252,15 @@ class FakeMedgetApi(
         )
         return order
     }
+
+    override suspend fun quote(lines: List<PlaceOrderLine>): Quote {
+        val sum = lines.sumOf { line -> (products.firstOrNull { it.id == line.productId }?.price ?: 0) * line.qty }
+        return Quote(subtotal = sum, total = sum)
+    }
+
+    override suspend fun status(): MaintenanceStatus = MaintenanceStatus()
+
+    override suspend fun locations(): List<GeoDivision> = emptyList()
 
     override suspend fun orders(): List<Order> {
         network()

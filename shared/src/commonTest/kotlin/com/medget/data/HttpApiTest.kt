@@ -105,4 +105,39 @@ class HttpApiTest {
     fun connectionFailuresReadAsOffline() = runTest {
         assertFailsWith<ApiException.Offline> { api { error("no route to host") }.login("017", "x") }
     }
+
+    @Test
+    fun maintenanceResponseBecomesAMaintenanceExceptionAndNotifiesTheStore() = runTest {
+        var seen: ApiException.Maintenance? = null
+        val engine = MockEngine { respond("""{"message":"Upgrading","maintenance":true,"until":1790000000000}""", HttpStatusCode.ServiceUnavailable, headersOf(HttpHeaders.ContentType, "application/json")) }
+        val api = HttpMedgetApi("https://api.example.com/v1", { "tok" }, {}, engine) { seen = it }
+        val e = assertFailsWith<ApiException.Maintenance> { api.orders() }
+        assertEquals("Upgrading", e.message)
+        assertEquals(1790000000000L, e.until)
+        assertEquals("Upgrading", seen?.message)
+    }
+
+    @Test
+    fun aBare503IsJustAServerError() = runTest {
+        assertFailsWith<ApiException.Server> { api { respond("", HttpStatusCode.ServiceUnavailable) }.orders() }
+    }
+
+    @Test
+    fun statusAndQuoteAreRead() = runTest {
+        val s = api { json("""{"maintenance":true,"message":"Back soon","until":5}""") }.status()
+        assertTrue(s.maintenance && s.message == "Back soon" && s.until == 5L)
+        val q = api { json("""{"subtotal":5780,"discount":116,"discountTitle":"Starter saver","delivery":60,"total":5724,"nextOffer":{"needed":2220,"percent":2.0,"title":"Bulk"}}""") }
+            .quote(listOf(PlaceOrderLine("a", 2)))
+        assertEquals(5724, q.total)
+        assertEquals(2220, q.nextOffer?.needed)
+    }
+
+    @Test
+    fun orderTotalIncludesServerDiscountAndDelivery() {
+        val line = OrderLine("a", "A", "Co", 2, 100, 120)
+        val o = Order("o", "MG-1", 0, OrderStatus.Pending, listOf(line), "x", discount = 10, deliveryCharge = 60)
+        assertEquals(200, o.linesTotal)
+        assertEquals(250, o.total)
+        assertEquals(50, o.saved)
+    }
 }

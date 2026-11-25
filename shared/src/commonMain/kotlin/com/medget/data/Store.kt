@@ -49,13 +49,24 @@ class AppStore(private val kv: KeyValueStore, private val scope: CoroutineScope,
     var session by mutableStateOf(read(KEY_SESSION) { ApiJson.decodeFromString(Session.serializer(), it) })
         private set
 
+    /** Set while the distributor has the app in maintenance: the app shows a full-screen notice instead of the shop. */
+    var maintenance by mutableStateOf<MaintenanceStatus?>(null)
+        private set
+
+    /** Offers and delivery charge for the current bag, as the server will apply them. */
+    var quote by mutableStateOf<Quote?>(null)
+        private set
+
     /** Set when the server rejects the session token; the app returns to log in. */
     var sessionExpired by mutableStateOf(false)
 
     val api: MedgetApi = api ?: if (demo) {
         FakeMedgetApi(kv, { session?.token })
     } else {
-        HttpMedgetApi(AppConfig.API_BASE_URL, { session?.token }, onUnauthorized = { scope.launch { expire() } })
+        HttpMedgetApi(
+            AppConfig.API_BASE_URL, { session?.token }, onUnauthorized = { scope.launch { expire() } },
+            onMaintenance = { maintenance = MaintenanceStatus(true, it.message.orEmpty(), it.until) },
+        )
     }
 
     val profile: Profile get() = session?.profile ?: Profile.Empty
@@ -178,6 +189,25 @@ class AppStore(private val kv: KeyValueStore, private val scope: CoroutineScope,
     val cartMrp: Int get() = cart.sumOf { it.product.mrp * it.qty }
     val cartTotal: Int get() = cart.sumOf { it.product.price * it.qty }
 
+    /** The server quote, but only while it matches the bag on screen (it is refreshed after every change). */
+    private val liveQuote: Quote? get() = quote?.takeIf { it.subtotal == cartTotal }
+
+    /** Order discount and delivery charge from the server; null until known. */
+    val orderDiscount: Int get() = liveQuote?.discount ?: 0
+    val deliveryCharge: Int? get() = liveQuote?.delivery
+
+    /** What the pharmacy will pay: the bag plus the server delivery charge, less its order discount. */
+    val payable: Int get() = liveQuote?.total ?: cartTotal
+    val nextOffer: NextOffer? get() = liveQuote?.nextOffer
+
+    suspend fun refreshQuote() {
+        if (cart.isEmpty() || session == null) {
+            quote = null
+            return
+        }
+        quote = runCatching { api.quote(cart.map { PlaceOrderLine(it.product.id, it.qty) }) }.getOrNull()
+    }
+
     private fun saveCart() = write(KEY_CART, ApiJson.encodeToString(ListSerializer(CartLine.serializer()), cart.toList()))
 
     // ------------------------------------------------------------------------------- orders
@@ -234,6 +264,21 @@ class AppStore(private val kv: KeyValueStore, private val scope: CoroutineScope,
         refreshUnread()
     }
 
+    /** Asks whether the distributor has switched the app into maintenance, and leaves the notice when it ends. */
+    suspend fun refreshStatus() {
+        if (demo) return
+        val s = runCatching { api.status() }.getOrNull() ?: return
+        val was = maintenance != null
+        maintenance = if (s.maintenance) s else null
+        if (was && !s.maintenance) dataVersion++
+    }
+
+    /** Delivery locations come from the distributor, so addresses match the areas it delivers to. */
+    private suspend fun refreshLocations() {
+        if (demo) return
+        runCatching { api.locations() }.getOrNull()?.takeIf { it.isNotEmpty() }?.let { Locations.serve(it) }
+    }
+
     /** Checks orders for status changes and raises a notification for each one. */
     suspend fun syncOrders(notify: Boolean = true) {
         if (session == null) return
@@ -286,6 +331,13 @@ class AppStore(private val kv: KeyValueStore, private val scope: CoroutineScope,
                 }
         }
         scope.launch { refreshUnread() }
+        scope.launch { refreshLocations() }
+        scope.launch {
+            while (true) {
+                if (Connectivity.online.value) refreshStatus()
+                delay(if (maintenance != null) 8_000 else 20_000)
+            }
+        }
     }
 
     // ---------------------------------------------------------------------------- searches

@@ -154,6 +154,8 @@ import com.medget.resources.status_shipped
 import com.medget.resources.step_placed
 import com.medget.resources.subtotal_mrp
 import com.medget.resources.total
+import com.medget.resources.delivery_charge
+import com.medget.resources.order_discount
 import com.medget.resources.total_caps
 import com.medget.resources.view_my_orders
 import com.medget.resources.you_saved
@@ -764,7 +766,9 @@ fun OrderDetailsScreen(orderId: String) {
             item("totals") {
                 Column(Modifier.fillMaxWidth().enter(Enter.Rise, 280).glass(RoundedCornerShape(24.dp)).padding(horizontal = 16.dp, vertical = 12.dp)) {
                     SummaryRow(stringResource(Res.string.subtotal_mrp), taka(order.mrpTotal))
-                    SummaryRow(stringResource(Res.string.discount), "−" + taka(order.saved), Palette.RedDeep, 800)
+                    SummaryRow(stringResource(Res.string.discount), "\u2212" + taka(order.mrpTotal - order.linesTotal), Palette.RedDeep, 800)
+                    if (order.discount > 0) SummaryRow(stringResource(Res.string.order_discount), "\u2212" + taka(order.discount), Palette.RedDeep, 800)
+                    if (order.deliveryCharge > 0) SummaryRow(stringResource(Res.string.delivery_charge), taka(order.deliveryCharge))
                     SummaryRow(stringResource(Res.string.payment), paymentLabel(order.payment))
                     Hairline(Modifier.padding(top = 6.dp), Color(0x140A1033))
                     Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {

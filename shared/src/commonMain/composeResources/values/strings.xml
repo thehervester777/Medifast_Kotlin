@@ -350,4 +350,13 @@
     <!-- Checkout -->
     <string name="slide_to_order">Slide to place order</string>
     <string name="slide_to_order_hint">Places your order of %1$s</string>
+    <!-- Maintenance and server-priced bag -->
+    <string name="maintenance_title">We’ll be right back</string>
+    <string name="maintenance_body_default">Medget is being updated. Please try again in a little while.</string>
+    <string name="maintenance_back_at">Expected back at %1$s</string>
+    <string name="maintenance_checking">Checking…</string>
+    <string name="maintenance_auto">This screen closes by itself as soon as we’re back.</string>
+    <string name="order_discount">Order discount</string>
+    <string name="delivery_free">Free</string>
+    <string name="add_more_for_offer">Add %1$s more to get %2$s off</string>
 </resources>

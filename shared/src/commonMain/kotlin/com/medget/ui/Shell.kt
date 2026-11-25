@@ -2,6 +2,9 @@ package com.medget.ui
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -145,15 +148,28 @@ fun MainShell(active: Boolean = true) {
             AnimatedContent(
                 store.tab,
                 transitionSpec = {
-                    // Tabs fade in and rise a touch; the bag rises further; leaving the bag drifts in from the left.
-                    val enter = when {
-                        targetState == Tab.Cart ->
-                            fadeIn(tween(360, easing = Ease.Css)) + slideInVertically(tween(520, easing = Ease.Smooth)) { it / 38 }
-                        initialState == Tab.Cart ->
-                            fadeIn(tween(320, easing = Ease.Css)) + slideInHorizontally(tween(480, easing = Ease.Smooth)) { -it / 14 }
-                        else -> fadeIn(tween(320, easing = Ease.Css)) + slideInVertically(tween(480, easing = Ease.Smooth)) { it / 84 }
+                    // Every screen here is opaque, so nothing ever fades through an empty frame:
+                    // - a tab or the bag fades in over the current screen, which stays put until covered;
+                    // - leaving the bag (its back button or the phone's), the tab is there at once and the
+                    //   bag fades away on top of it, drifting a little to the right.
+                    when {
+                        initialState == Tab.Cart -> ContentTransform(
+                            EnterTransition.None,
+                            fadeOut(tween(220, easing = Ease.Css)) + slideOutHorizontally(tween(300, easing = Ease.Smooth)) { it / 10 },
+                            targetContentZIndex = -1f,
+                            sizeTransform = SizeTransform(clip = false),
+                        )
+                        targetState == Tab.Cart -> ContentTransform(
+                            fadeIn(tween(300, easing = Ease.Css)) + slideInVertically(tween(480, easing = Ease.Smooth)) { it / 38 },
+                            ExitTransition.KeepUntilTransitionsFinished,
+                            sizeTransform = SizeTransform(clip = false),
+                        )
+                        else -> ContentTransform(
+                            fadeIn(tween(240, easing = Ease.Css)) + slideInVertically(tween(420, easing = Ease.Smooth)) { it / 84 },
+                            ExitTransition.KeepUntilTransitionsFinished,
+                            sizeTransform = SizeTransform(clip = false),
+                        )
                     }
-                    ContentTransform(enter, fadeOut(tween(140)), sizeTransform = SizeTransform(clip = false))
                 },
                 label = "tabs",
             ) { tab ->

@@ -53,6 +53,12 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.ui.layout.LayoutModifier
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.runtime.Composable
@@ -217,10 +223,21 @@ fun Txt(
     fit: Boolean = false,
     minLines: Int = 1,
 ) {
-    val lines = if (fit && maxLines == Int.MAX_VALUE) (if (text.trim().any { it.isWhitespace() }) 2 else 1) else maxLines
+    // A single word, price or number ("৳450", "৳1,625", "12") never breaks across lines: splitting
+    // it mid-word is never right. It stays on one line, shrinking (fit) or ending in "…" if it must.
+    val token = minLines == 1 && text.isNotEmpty() && text.trim().none { it.isWhitespace() }
+    val lines = when {
+        token -> 1
+        fit && maxLines == Int.MAX_VALUE -> if (text.trim().any { it.isWhitespace() }) 2 else 1
+        else -> maxLines
+    }
     val autoSize = if (fit) rememberFit(style) else null
     // Auto-size only sees overflow when text is clipped; with an ellipsis it would never shrink.
     val overflow = if (fit || lines == Int.MAX_VALUE) TextOverflow.Clip else TextOverflow.Ellipsis
+    // One-line text gets a few pixels of slack: Android can measure heavy bold digits a hair
+    // narrower than it draws them, which pushed the last digit of a price onto its own line.
+    @Suppress("NAME_SHADOWING")
+    val modifier = if (lines == 1) modifier.then(OneLineSlack(with(LocalDensity.current) { (1.dp + (style.fontSize.value * 0.04f).dp).roundToPx() })) else modifier
     if ('৳' in text) {
         val bangla = LocalFonts.current.bangla
         val annotated = remember(text, bangla) {
@@ -241,6 +258,7 @@ fun Txt(
             maxLines = lines,
             minLines = minLines,
             overflow = overflow,
+            softWrap = !token,
             autoSize = autoSize,
         )
         return
@@ -257,8 +275,29 @@ fun Txt(
         maxLines = lines,
         minLines = minLines,
         overflow = overflow,
+        softWrap = !token,
         autoSize = autoSize,
     )
+}
+
+/**
+ * Lays one-line text out [slack] px wider than its natural width (never wider than allowed), so a
+ * width measured a hair short can't wrap or clip the last character.
+ */
+private class OneLineSlack(private val slack: Int) : LayoutModifier {
+    override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
+        if (!constraints.hasBoundedWidth) {
+            val p = measurable.measure(constraints)
+            return layout(p.width, p.height) { p.place(0, 0) }
+        }
+        val natural = measurable.maxIntrinsicWidth(constraints.maxHeight)
+        val w = (natural + slack).coerceIn(constraints.minWidth, constraints.maxWidth)
+        val p = measurable.measure(constraints.copy(minWidth = w, maxWidth = w))
+        return layout(p.width, p.height) { p.place(0, 0) }
+    }
+
+    override fun equals(other: Any?) = other is OneLineSlack && other.slack == slack
+    override fun hashCode() = slack
 }
 
 /** Shrink-to-fit sizing for [style]: from its own size down to 72% in small steps. */

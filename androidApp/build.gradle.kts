@@ -16,6 +16,9 @@ val keystoreProps = file("keystore.properties").takeIf { it.exists() }?.let { f 
     Properties().apply { f.inputStream().use { load(it) } }
 }
 
+// Point the app at a live API instead of the offline demo: ./gradlew :androidApp:assembleRelease -PmedgetApiUrl=http://192.168.0.10:3000/api/v1/
+val apiUrl = (findProperty("medgetApiUrl") as String?)?.trim().orEmpty()
+
 android {
     namespace = "com.medget.app"
     compileSdk = 37
@@ -26,6 +29,9 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "1.0"
+        buildConfigField("String", "MEDGET_API_URL", "\"$apiUrl\"")
+        // Plain http is only allowed when the API URL is http (a computer on the local network).
+        manifestPlaceholders["usesCleartext"] = if (apiUrl.startsWith("http://")) "true" else "false"
     }
 
     signingConfigs {
@@ -58,6 +64,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 

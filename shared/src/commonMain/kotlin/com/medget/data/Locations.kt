@@ -57,10 +57,24 @@ object Locations {
         ),
     )
 
-    val divisions: List<String> get() = districts.keys.toList()
+    /** The distributor's own list (from the API); empty until fetched, or when the server does not provide one. */
+    private var served: List<GeoDivision> = emptyList()
 
-    fun districtsOf(division: String): List<String> = districts[division].orEmpty()
+    fun serve(list: List<GeoDivision>) {
+        served = list
+    }
 
-    fun areasOf(district: String): List<String> =
-        if (district.isEmpty()) emptyList() else areas[district] ?: listOf("$district Sadar")
+    val divisions: List<String> get() = if (served.isNotEmpty()) served.map { it.name } else districts.keys.toList()
+
+    fun districtsOf(division: String): List<String> =
+        if (served.isNotEmpty()) served.firstOrNull { it.name == division }?.districts?.map { it.name }.orEmpty() else districts[division].orEmpty()
+
+    fun areasOf(district: String): List<String> {
+        if (district.isEmpty()) return emptyList()
+        if (served.isNotEmpty()) {
+            return served.firstNotNullOfOrNull { div -> div.districts.firstOrNull { it.name == district } }?.areas?.map { it.name }
+                ?.ifEmpty { null } ?: listOf("$district Sadar")
+        }
+        return areas[district] ?: listOf("$district Sadar")
+    }
 }

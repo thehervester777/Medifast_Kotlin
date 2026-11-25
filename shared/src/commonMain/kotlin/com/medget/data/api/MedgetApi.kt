@@ -3,10 +3,14 @@ package com.medget.data.api
 import com.medget.data.Brand
 import com.medget.data.Category
 import com.medget.data.ContactMessage
+import com.medget.data.GeoDivision
 import com.medget.data.HomeFeed
+import com.medget.data.MaintenanceStatus
 import com.medget.data.Notice
 import com.medget.data.Order
+import com.medget.data.PlaceOrderLine
 import com.medget.data.PlaceOrderRequest
+import com.medget.data.Quote
 import com.medget.data.Product
 import com.medget.data.ProductQuery
 import com.medget.data.ProductRequest
@@ -40,6 +44,15 @@ interface MedgetApi {
 
     suspend fun placeOrder(request: PlaceOrderRequest): Order
 
+    /** What the bag will cost: offers and delivery charge applied. */
+    suspend fun quote(lines: List<PlaceOrderLine>): Quote
+
+    /** Whether the service is in maintenance. Always answers, even during maintenance. */
+    suspend fun status(): MaintenanceStatus
+
+    /** Delivery locations the distributor serves, with their charges. Empty means "use the built-in list". */
+    suspend fun locations(): List<GeoDivision>
+
     /** Newest first. */
     suspend fun orders(): List<Order>
     suspend fun order(id: String): Order
@@ -68,4 +81,7 @@ sealed class ApiException(message: String) : Exception(message) {
     class Rejected(message: String) : ApiException(message)
 
     class Server(val code: Int) : ApiException("server error $code")
+
+    /** The distributor has switched the app into maintenance; [message] says why and [until] when it returns. */
+    class Maintenance(message: String, val until: Long? = null) : ApiException(message)
 }
