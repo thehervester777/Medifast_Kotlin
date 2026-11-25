@@ -1,0 +1,353 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  All user-facing text. To add Bangla, copy this file to composeResources/values-bn/strings.xml
+  and translate the values; the app picks the language from the device settings.
+-->
+<resources>
+    <!-- General -->
+    <string name="app_name">Medget</string>
+    <string name="tagline">A Next Gen B2B Medicine Platform</string>
+    <string name="view_all">View all</string>
+    <string name="try_again">Try again</string>
+    <string name="error_offline_title">You’re offline</string>
+    <string name="error_offline_body">Check your internet connection. We’ll reload as soon as you’re back online.</string>
+    <string name="error_generic_title">Something went wrong</string>
+    <string name="error_generic_body">We couldn’t load this right now. Please try again.</string>
+    <string name="error_server">Our server had a problem. Please try again in a moment.</string>
+    <string name="offline_banner">You’re offline. Showing what was loaded earlier.</string>
+    <string name="out_of_stock">Out of stock</string>
+    <string name="you_save">You save %1$s</string>
+    <string name="save_percent">Save %1$s</string>
+    <string name="percent_off">%1$s OFF</string>
+    <string name="optional">(Optional)</string>
+    <string name="demo_hint">Demo account: %1$s, password %2$s. Tap to fill in.</string>
+    <string name="demo_otp_hint">Demo data: any 6-digit code works.</string>
+    <string name="today">today</string>
+    <string name="yesterday">yesterday</string>
+    <string name="search_products">Search products...</string>
+    <string name="call">Call</string>
+    <string name="helpline">Helpline</string>
+    <string name="phone">Phone</string>
+    <string name="address">Address</string>
+    <plurals name="items_count">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
+    <plurals name="units">
+        <item quantity="one">unit</item>
+        <item quantity="other">units</item>
+    </plurals>
+    <plurals name="units_available">
+        <item quantity="one">%1$d unit available</item>
+        <item quantity="other">%1$d units available</item>
+    </plurals>
+    <plurals name="products_count">
+        <item quantity="one">%1$d product</item>
+        <item quantity="other">%1$d products</item>
+    </plurals>
+    <plurals name="results_count">
+        <item quantity="one">%1$d result</item>
+        <item quantity="other">%1$d results</item>
+    </plurals>
+
+    <!-- Log in -->
+    <string name="login_title">Welcome back</string>
+    <string name="login_subtitle">Log in to order for your pharmacy.</string>
+    <string name="phone_number">Phone Number</string>
+    <string name="password">Password</string>
+    <string name="password_placeholder">Enter your password</string>
+    <string name="phone_placeholder">01XXXXXXXXX</string>
+    <string name="phone_placeholder_long">Enter your phone number</string>
+    <string name="forgot_password">Forgot password?</string>
+    <string name="log_in">Log in</string>
+    <string name="new_to_app">New to Medget?</string>
+    <string name="create_account_link">Create an account</string>
+    <string name="need_help">Need help? %1$s</string>
+    <string name="error_phone">Enter a valid 11-digit phone number</string>
+    <string name="error_password">Enter your password</string>
+    <string name="session_expired">Your session ended. Please log in again.</string>
+
+    <!-- Forgot / verify / reset -->
+    <string name="forgot_title">Forgot Password?</string>
+    <string name="forgot_subtitle">Enter your phone number to receive a verification code</string>
+    <string name="code_sent">Code sent to %1$s</string>
+    <string name="send_code">Send Verification Code</string>
+    <string name="enter_code">Enter Verification Code</string>
+    <string name="back_to_login">Back to Login</string>
+    <string name="verify_title">Verify Your Number</string>
+    <string name="verify_subtitle">Enter the 6-digit code we sent to</string>
+    <string name="wrong_number">Wrong number?</string>
+    <string name="change">Change</string>
+    <string name="verify">Verify</string>
+    <string name="resend_in">Resend code in</string>
+    <string name="didnt_get_code">Didn’t get the code?</string>
+    <string name="resend_code">Resend code</string>
+    <string name="reset_title">Set New Password</string>
+    <string name="reset_subtitle">Create a new password for your account.</string>
+    <string name="new_password">New Password</string>
+    <string name="new_password_placeholder">Enter a new password</string>
+    <string name="confirm_password">Confirm Password</string>
+    <string name="confirm_password_placeholder">Re-enter the new password</string>
+    <string name="error_enter_confirm">Enter and confirm your new password</string>
+    <string name="error_passwords_mismatch">Passwords don’t match</string>
+    <string name="error_password_short">Use at least 4 characters</string>
+    <string name="reset_password">Reset Password</string>
+    <string name="password_updated">Password Updated</string>
+    <string name="password_updated_body">You can now log in with your new password.</string>
+    <string name="back_to_log_in">Back to Log In</string>
+
+    <!-- Sign up -->
+    <string name="create_account">Create Account</string>
+    <string name="step_of">STEP %1$d OF 3</string>
+    <string name="step1_title">Basic Information</string>
+    <string name="step1_sub">Let’s start with your basic details</string>
+    <string name="step2_title">Location Details</string>
+    <string name="step2_sub">Help us deliver to the right place</string>
+    <string name="step3_title">Create Password</string>
+    <string name="step3_sub">Secure your account with a strong password</string>
+    <string name="shop_name">Shop Name</string>
+    <string name="shop_name_placeholder">Enter your shop name</string>
+    <string name="email">Email</string>
+    <string name="email_placeholder">Enter your email</string>
+    <string name="division">Division</string>
+    <string name="district">District</string>
+    <string name="area">Area</string>
+    <string name="select_division">Select Division</string>
+    <string name="select_district">Select District</string>
+    <string name="select_area">Select Area</string>
+    <string name="address_placeholder">Enter your full address</string>
+    <string name="signup_confirm_placeholder">Re-enter your password</string>
+    <string name="terms_prefix">By registering, you agree to our</string>
+    <string name="terms_of_service">Terms of Service</string>
+    <string name="and">and</string>
+    <string name="privacy_policy">Privacy Policy</string>
+    <string name="previous">Previous</string>
+    <string name="next">Next</string>
+    <string name="register">Register</string>
+    <string name="error_signup_basic">Enter your shop name and a valid phone number</string>
+    <string name="error_signup_location">Choose your location and enter your address</string>
+    <string name="bangladesh">Bangladesh</string>
+    <string name="division_of">%1$s Division</string>
+    <string name="district_of">%1$s District</string>
+
+    <!-- Home and catalogue -->
+    <string name="top_brands">Top Brands</string>
+    <string name="up_to">UP TO</string>
+    <string name="off">OFF</string>
+    <string name="shop_offer">Shop offer</string>
+    <string name="categories">Categories</string>
+    <string name="good_discount_sub">Half price or more</string>
+    <string name="new_products_sub">Added in the last 30 days</string>
+    <string name="list_empty">Nothing here yet</string>
+    <string name="list_empty_body">Check back soon, or ask us to stock what you need.</string>
+    <string name="list_empty_filtered">No products match these filters</string>
+    <string name="clear_filters">Clear filters</string>
+
+    <!-- Product details -->
+    <string name="product_details">Product Details</string>
+    <string name="in_stock">In stock</string>
+    <string name="available_to_order">Available to order</string>
+    <string name="unavailable">Currently unavailable to order</string>
+    <string name="manufacturer">Manufacturer</string>
+    <string name="about_product">About this product</string>
+    <string name="pack_size">Pack size</string>
+    <string name="generic_name">Generic name</string>
+    <string name="similar_products">Similar Products</string>
+    <string name="add_to_cart">Add to Cart</string>
+    <string name="view_cart">View Cart</string>
+
+    <!-- Search and filters -->
+    <string name="search">Search</string>
+    <string name="products">Products</string>
+    <string name="companies">Companies</string>
+    <string name="search_for_products">Search for Products</string>
+    <string name="search_hint">Find medicines, medical supplies, and more</string>
+    <string name="results_for">for “%1$s”</string>
+    <string name="recent_searches">Recent searches</string>
+    <string name="clear">Clear</string>
+    <string name="no_results">No products match “%1$s”</string>
+    <string name="no_results_body">Try another medicine name, brand or manufacturer, or ask us to stock it.</string>
+    <string name="no_companies">No companies match “%1$s”</string>
+    <string name="cant_find">Can’t find your product?</string>
+    <string name="filters">Filters</string>
+    <string name="sort_by">Sort by</string>
+    <string name="sort_relevance">Relevance</string>
+    <string name="sort_price_low">Price: low to high</string>
+    <string name="sort_price_high">Price: high to low</string>
+    <string name="sort_discount">Biggest discount</string>
+    <string name="sort_newest">Newest</string>
+    <string name="category">Category</string>
+    <string name="brand">Brand</string>
+    <string name="price_range">Price range</string>
+    <string name="any_price">Any price</string>
+    <string name="reset">Reset</string>
+    <string name="show_results">Show results</string>
+
+    <!-- Bag and checkout -->
+    <string name="my_bag">My Bag</string>
+    <string name="subtotal_mrp">Subtotal (MRP)</string>
+    <string name="discount">Discount</string>
+    <string name="delivery_charge">Delivery charge</string>
+    <string name="calculated_at_checkout">Calculated at checkout</string>
+    <string name="total_caps">TOTAL</string>
+    <string name="total">Total</string>
+    <string name="checkout">Checkout</string>
+    <string name="deliver_to">Deliver to</string>
+    <string name="add_address">Add a delivery address</string>
+    <string name="cart_empty_title">Your cart is empty</string>
+    <string name="cart_empty_body">Start adding products to your cart</string>
+    <string name="start_shopping">Start Shopping</string>
+    <string name="review_order">Review your order</string>
+    <string name="payment_method">Payment method</string>
+    <string name="cash_on_delivery">Cash on delivery</string>
+    <string name="cash_on_delivery_body">Pay when your order arrives</string>
+    <string name="credit">Buy on credit</string>
+    <string name="credit_body">Added to your pharmacy’s account</string>
+    <string name="order_total">Order total</string>
+    <string name="placing_order">Placing order…</string>
+    <string name="error_need_address">Add a delivery address in your profile first</string>
+
+    <!-- Order placed -->
+    <string name="order_placed">Order placed!</string>
+    <string name="order_thanks">Thank you, %1$s. We’ve received your order.</string>
+    <string name="order_number">Order number</string>
+    <string name="items">Items</string>
+    <string name="you_saved">You saved</string>
+    <string name="continue_shopping">Continue Shopping</string>
+    <string name="view_my_orders">View My Orders</string>
+
+    <!-- Orders -->
+    <string name="my_orders">My Orders</string>
+    <string name="filter_all">All</string>
+    <string name="filter_active">Active</string>
+    <string name="filter_delivered">Delivered</string>
+    <string name="filter_cancelled">Cancelled</string>
+    <string name="active_order">ACTIVE ORDER</string>
+    <string name="placed_on">Placed %1$s</string>
+    <string name="past_orders">Past orders</string>
+    <string name="reorder">Reorder</string>
+    <string name="reorder_none">None of these items are in stock right now</string>
+    <string name="and_more">%1$s + %2$d more</string>
+    <string name="status_pending">Pending</string>
+    <string name="status_confirmed">Confirmed</string>
+    <string name="status_packed">Packed</string>
+    <string name="status_shipped">Shipped</string>
+    <string name="status_delivered">Delivered</string>
+    <string name="status_cancelled">Cancelled</string>
+    <string name="step_placed">Placed</string>
+    <string name="orders_empty_all">You haven’t placed any orders yet.</string>
+    <string name="orders_empty_active">No active orders right now.</string>
+    <string name="orders_empty_delivered">No delivered orders yet.</string>
+    <string name="orders_empty_cancelled">No cancelled orders.</string>
+    <string name="order_details">Order Details</string>
+    <string name="order_status">ORDER STATUS</string>
+    <string name="order_cancelled_note">This order was cancelled.</string>
+    <string name="payment">Payment</string>
+    <string name="qty_times">%1$d × %2$s</string>
+    <string name="need_help_order">Need help with this order?</string>
+    <string name="contact_us">Contact Us</string>
+
+    <!-- Menu -->
+    <string name="home">Home</string>
+    <string name="good_discount">Good Discount</string>
+    <string name="new_products">New Products</string>
+    <string name="account">Account</string>
+    <string name="support">Support</string>
+    <string name="request_product">Request Product</string>
+    <string name="logout">Logout</string>
+
+    <!-- Notifications -->
+    <string name="notifications">Notifications</string>
+    <string name="today_header">Today</string>
+    <string name="earlier">Earlier</string>
+    <string name="new_count">%1$d new</string>
+    <string name="mark_all_read">Mark all as read</string>
+    <string name="notifications_empty">No notifications yet</string>
+    <string name="notifications_empty_body">Order updates and offers will appear here.</string>
+    <string name="notif_order_title">Order %1$s</string>
+    <string name="notif_order_pending">We received your order.</string>
+    <string name="notif_order_confirmed">Your order has been confirmed.</string>
+    <string name="notif_order_packed">Your order has been packed.</string>
+    <string name="notif_order_shipped">Your order is on the way.</string>
+    <string name="notif_order_delivered">Your order has been delivered.</string>
+    <string name="notif_order_cancelled">Your order was cancelled.</string>
+
+    <!-- Profile -->
+    <string name="my_profile">My Profile</string>
+    <string name="account_information">Account Information</string>
+    <string name="update_profile">Update Profile</string>
+    <string name="change_password">Change Password</string>
+    <string name="shop_details">Shop details</string>
+    <string name="location">Location</string>
+    <string name="save_changes">Save Changes</string>
+    <string name="saving">Saving…</string>
+    <string name="profile_updated">Profile updated</string>
+    <string name="error_required">Fill in every required field</string>
+    <string name="change_password_info">Choose a strong password you haven’t used before.</string>
+    <string name="current_password">Current Password</string>
+    <string name="current_password_placeholder">Enter your current password</string>
+    <string name="confirm_new_password">Confirm New Password</string>
+    <string name="forgot_current_password">Forgot current password?</string>
+    <string name="error_fill_three">Fill in all three fields</string>
+    <string name="update_password">Update Password</string>
+    <string name="password_changed">Password updated</string>
+
+    <!-- Contact -->
+    <string name="here_to_help">We’re here to help</string>
+    <string name="help_body">Questions about an order, delivery or your account? Call us or send a message.</string>
+    <string name="hotline">Hotline</string>
+    <string name="office">Office</string>
+    <string name="connect_with_us">Connect with us</string>
+    <string name="send_us_message">Send us a message</string>
+    <string name="topic">Topic</string>
+    <string name="topic_order">Order</string>
+    <string name="topic_delivery">Delivery</string>
+    <string name="topic_account">Account</string>
+    <string name="topic_other">Other</string>
+    <string name="message">Message</string>
+    <string name="message_placeholder">Write your message</string>
+    <string name="error_message">Write a message before sending</string>
+    <string name="send_message">Send Message</string>
+    <string name="sending">Sending…</string>
+    <string name="message_sent">Message sent</string>
+    <string name="message_sent_body">Our team will get back to you soon.</string>
+    <string name="send_another">Send another message</string>
+
+    <!-- Request product -->
+    <string name="cant_find_medicine">Can’t find a medicine?</string>
+    <string name="request_body">Tell us what you need and we’ll try to add it.</string>
+    <string name="customer_name">Your Name</string>
+    <string name="customer_name_placeholder">Enter your name</string>
+    <string name="product_name">Product Name</string>
+    <string name="product_name_placeholder">e.g. Napa Extra 500mg</string>
+    <string name="company">Company</string>
+    <string name="company_placeholder">e.g. Beximco Pharmaceuticals</string>
+    <string name="quantity">Quantity</string>
+    <string name="note">Extra details</string>
+    <string name="note_placeholder">Strength, pack size or anything else</string>
+    <string name="error_product_name">Enter the product name</string>
+    <string name="error_customer">Enter your name and phone number</string>
+    <string name="submit_request">Submit Request</string>
+    <string name="request_sent">Request sent</string>
+    <string name="request_sent_body">Thanks! Our team will review your request for %1$s.</string>
+    <string name="request_another">Request another product</string>
+    <string name="back_to_home">Back to Home</string>
+    <!-- Tab bar and Account tab -->
+    <string name="orders">Orders</string>
+    <string name="open_cart">Open your bag</string>
+    <string name="cancel">Cancel</string>
+    <string name="logout_title">Log out of Medget?</string>
+    <string name="logout_body">You’ll need your phone number and password to log back in.</string>
+    <string name="orders_placed">Orders placed</string>
+    <string name="active_orders">Active</string>
+    <string name="delivered_orders">Delivered</string>
+    <string name="see_my_orders">See my orders</string>
+    <string name="profile_sub">Shop details, address and password</string>
+    <string name="notifications_sub">Order updates and offers</string>
+    <string name="contact_sub">Helpline, email and visiting hours</string>
+    <string name="request_sub">Can’t find something? Ask for it</string>
+    <string name="shopping">Shopping</string>
+    <!-- Checkout -->
+    <string name="slide_to_order">Slide to place order</string>
+    <string name="slide_to_order_hint">Places your order of %1$s</string>
+</resources>

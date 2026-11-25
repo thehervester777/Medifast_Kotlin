@@ -1,0 +1,25 @@
+*.iml
+.gradle/
+.kotlin/
+.idea/
+build/
+local.properties
+# Release outputs (scripts/release.ps1)
+dist/
+*.apk
+*.aab
+# Editor folders and personal Claude Code settings
+.vscode/
+bin/
+.claude/settings.local.json
+# Play Store upload key and its passwords
+keystore.properties
+*.jks
+*.keystore
+.DS_Store
+captures/
+.externalNativeBuild/
+.cxx/
+xcuserdata/
+*.xcworkspace/xcuserdata/
+iosApp/iosApp.xcodeproj/project.xcworkspace/

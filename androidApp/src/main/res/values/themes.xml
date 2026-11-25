@@ -1,0 +1,17 @@
+<resources>
+
+    <style name="Theme.Medget" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/splash_blue</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <!-- A plain blue system splash that hands straight over to the animated Compose splash. -->
+    <style name="Theme.Medget.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/splash_blue</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_empty</item>
+        <item name="postSplashScreenTheme">@style/Theme.Medget</item>
+    </style>
+
+</resources>

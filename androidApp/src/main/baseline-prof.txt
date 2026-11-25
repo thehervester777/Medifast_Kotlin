@@ -1,0 +1,10 @@
+# Ahead-of-time compile the whole app and its Compose UI so the first launch, first scroll and
+# first transitions run as optimized machine code instead of interpreted/JIT bytecode.
+HSPLcom/medget/**;->**(**)**
+Lcom/medget/**;
+HSPLandroidx/compose/runtime/**;->**(**)**
+HSPLandroidx/compose/ui/**;->**(**)**
+HSPLandroidx/compose/foundation/**;->**(**)**
+HSPLandroidx/compose/animation/**;->**(**)**
+HSPLandroidx/navigation/**;->**(**)**
+Landroidx/compose/**;

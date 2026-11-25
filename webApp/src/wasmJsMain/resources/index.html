@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#2353EA">
+    <title>Medget</title>
+    <style>
+        html, body { height: 100%; margin: 0; background: #F3F5FA; overflow: hidden; }
+        #loading { position: fixed; inset: 0; display: grid; place-items: center;
+                   background: linear-gradient(165deg, #3D6FFF, #2353EA 38%, #1638B8 72%, #0C1E7E);
+                   color: #fff; font: 700 20px system-ui, sans-serif; letter-spacing: .02em; }
+    </style>
+    <script type="application/javascript" src="medget.js"></script>
+</head>
+<body>
+<div id="loading">Medget</div>
+<script>
+    // Remove the placeholder once Compose has drawn its first frame.
+    new MutationObserver((_, o) => {
+        if (document.querySelector("canvas")) { document.getElementById("loading")?.remove(); o.disconnect(); }
+    }).observe(document.body, { childList: true, subtree: true });
+</script>
+</body>
+</html>
