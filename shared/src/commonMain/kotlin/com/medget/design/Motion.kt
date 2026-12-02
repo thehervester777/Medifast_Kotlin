@@ -37,10 +37,10 @@ import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.node.invalidatePlacement
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import androidx.compose.ui.unit.dp
 
 /** Entrance styles from the design's motion spec (gl-rise, gl-up, gl-fade, gl-zoom, gl-slide, gl-pop). */
 enum class Enter { Rise, Up, Fade, Zoom, Slide, Pop, Stretch }

@@ -22,6 +22,7 @@
     <string name="optional">(Optional)</string>
     <string name="demo_hint">Demo account: %1$s, password %2$s. Tap to fill in.</string>
     <string name="demo_otp_hint">Demo data: any 6-digit code works.</string>
+    <string name="otp_staff_hint">We do not send text messages yet. Call Medget support and they will read you your 6-digit code.</string>
     <string name="today">today</string>
     <string name="yesterday">yesterday</string>
     <string name="search_products">Search products...</string>
@@ -90,7 +91,7 @@
     <string name="confirm_password_placeholder">Re-enter the new password</string>
     <string name="error_enter_confirm">Enter and confirm your new password</string>
     <string name="error_passwords_mismatch">Passwords don’t match</string>
-    <string name="error_password_short">Use at least 4 characters</string>
+    <string name="error_password_short">Use at least 6 characters</string>
     <string name="reset_password">Reset Password</string>
     <string name="password_updated">Password Updated</string>
     <string name="password_updated_body">You can now log in with your new password.</string>
@@ -184,7 +185,7 @@
     <string name="show_results">Show results</string>
 
     <!-- Bag and checkout -->
-    <string name="my_bag">My Bag</string>
+    <string name="my_bag">My Cart</string>
     <string name="subtotal_mrp">Subtotal (MRP)</string>
     <string name="discount">Discount</string>
     <string name="delivery_charge">Delivery charge</string>
@@ -227,6 +228,34 @@
     <string name="past_orders">Past orders</string>
     <string name="reorder">Reorder</string>
     <string name="reorder_none">None of these items are in stock right now</string>
+    <string name="limit_stock">Only %1$d in stock</string>
+    <string name="limit_max">You can order up to %1$d at a time</string>
+    <string name="error_shop_name">Enter your shop name</string>
+    <string name="error_email">Enter a valid email address, like name@example.com</string>
+    <string name="error_address">Enter your full address</string>
+    <string name="error_location">Choose your division, district and area</string>
+    <string name="phone_locked">Your phone number is how you sign in, so it can&#8217;t be changed here. Contact support to change it.</string>
+    <string name="rx_notice">Your bag has prescription medicine. Keep the prescription ready: the delivery person may ask to see it.</string>
+    <string name="rx_confirm">I will show a valid prescription on delivery</string>
+    <string name="error_rx">Confirm the prescription before you place this order</string>
+    <string name="address_other">Deliver this order somewhere else</string>
+    <string name="address_saved">Use my saved address</string>
+    <string name="address_other_hint">Only for this order. Your saved address stays the same.</string>
+    <string name="address_other_placeholder">Full delivery address</string>
+    <string name="search_companies">Search companies...</string>
+    <string name="back">Back</string>
+    <string name="a11y_close">Close</string>
+    <string name="a11y_notifications">Notifications</string>
+    <string name="a11y_cart">Cart</string>
+    <string name="a11y_remove">Remove from cart</string>
+    <string name="a11y_increase">Increase quantity</string>
+    <string name="a11y_decrease">Decrease quantity</string>
+    <string name="a11y_add">Add to cart</string>
+    <string name="a11y_clear">Clear</string>
+    <string name="a11y_show_password">Show or hide password</string>
+    <string name="reset_back_signed_in">Back to my account</string>
+    <string name="otp_helpline_hint">We don&#8217;t send texts yet. Call the helpline and we will read you the code once we know it&#8217;s you.</string>
+    <string name="items_more">+ %1$d more</string>
     <string name="and_more">%1$s + %2$d more</string>
     <string name="status_pending">Pending</string>
     <string name="status_confirmed">Confirmed</string>
@@ -294,7 +323,7 @@
 
     <!-- Contact -->
     <string name="here_to_help">We’re here to help</string>
-    <string name="help_body">Questions about an order, delivery or your account? Call us or send a message.</string>
+    <string name="help_body">Questions about an order, delivery or your account? Chat with us live or call.</string>
     <string name="hotline">Hotline</string>
     <string name="office">Office</string>
     <string name="connect_with_us">Connect with us</string>
@@ -344,7 +373,7 @@
     <string name="see_my_orders">See my orders</string>
     <string name="profile_sub">Shop details, address and password</string>
     <string name="notifications_sub">Order updates and offers</string>
-    <string name="contact_sub">Helpline, email and visiting hours</string>
+    <string name="contact_sub">Helpline, email and office address</string>
     <string name="request_sub">Can’t find something? Ask for it</string>
     <string name="shopping">Shopping</string>
     <!-- Checkout -->
@@ -359,4 +388,47 @@
     <string name="order_discount">Order discount</string>
     <string name="delivery_free">Free</string>
     <string name="add_more_for_offer">Add %1$s more to get %2$s off</string>
+    <string name="maintenance_back_in">Back in about %1$s</string>
+    <string name="maintenance_any_moment">Back any moment now</string>
+    <string name="maintenance_hm">%1$d h %2$d min</string>
+    <string name="maintenance_min">%1$d min</string>
+    <string name="maintenance_call">Call %1$s</string>
+    <!-- Delivery option, cancel request, spin and win, referral, support chat -->
+    <string name="delivery_option">Delivery</string>
+    <string name="delivery_standard">Standard delivery</string>
+    <string name="delivery_standard_body">Usually the next working day</string>
+    <string name="delivery_express">Express delivery</string>
+    <string name="delivery_express_body">Priority dispatch, same day where possible</string>
+    <string name="cancel_order">Cancel order</string>
+    <string name="cancel_order_confirm">Tap again to confirm cancellation</string>
+    <string name="cancel_requested">Cancellation requested. We will confirm shortly.</string>
+    <string name="cancel_refused">Cancellation was not possible for this order.</string>
+    <string name="spin_win">Spin &amp; win</string>
+    <string name="spin_title">You earned a spin!</string>
+    <string name="spin_body">Spin the wheel for a prize on this order.</string>
+    <string name="spin_go">Spin the wheel</string>
+    <string name="spinning">Spinning…</string>
+    <string name="spin_result">You won: %1$s</string>
+    <string name="spin_done">Done</string>
+    <string name="prize_won">Prize: %1$s</string>
+    <string name="referral_code">Referral code (optional)</string>
+    <string name="referral_placeholder">e.g. HABIB50</string>
+    <string name="chat_title">Live chat</string>
+    <string name="chat_sub">Chat with the Medget team</string>
+    <string name="chat_empty">No conversations yet. Send us a message from Contact us and the reply appears here.</string>
+    <string name="chat_reply_placeholder">Write a reply…</string>
+    <string name="chat_support">Medget support</string>
+    <string name="chat_you">You</string>
+    <string name="chat_waiting">Waiting for a reply</string>
+    <string name="chat_send">Send</string>
+    <string name="chat_replied">Replied</string>
+    <string name="chat_new_message">Write your message first.</string>
+    <string name="chat_live">Online · we usually reply within minutes</string>
+    <string name="chat_welcome">Hi! How can we help you today? Ask about an order, delivery, a product or your account.</string>
+    <string name="chat_welcome_hint">Our team replies right here, usually within minutes.</string>
+    <string name="chat_sending">Sending…</string>
+    <string name="chat_failed">Not sent. Tap Send to try again.</string>
+    <string name="chat_start">Start live chat</string>
+    <string name="chat_start_body">Talk to the Medget team right here. Replies appear in the chat, no waiting for an email.</string>
+    <string name="chat_open">Open live chat</string>
 </resources>

@@ -15,10 +15,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.medget.data.OrderLine
 import com.medget.data.Product
+import androidx.compose.ui.unit.dp
 
 /** Illustrations for the sample catalogue, keyed by product id. */
 private val ProductArts: Map<String, Art> = mapOf(

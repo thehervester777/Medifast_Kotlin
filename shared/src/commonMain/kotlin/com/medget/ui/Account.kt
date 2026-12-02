@@ -24,10 +24,19 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import com.medget.resources.error_shop_name
+import com.medget.resources.error_email
+import com.medget.resources.error_location
+import com.medget.resources.error_address
+import com.medget.resources.phone_locked
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -51,10 +60,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.medget.ChangePasswordRoute
 import com.medget.ForgotRoute
+import com.medget.ChatRoute
 import com.medget.LocalNav
 import com.medget.LoginRoute
 import com.medget.SystemBarIcons
@@ -106,7 +115,6 @@ import com.medget.design.Txt
 import com.medget.design.WashBrush
 import com.medget.design.card
 import com.medget.design.display
-import com.medget.design.enter
 import com.medget.design.errorMessage
 import com.medget.design.floating
 import com.medget.design.glass
@@ -149,6 +157,9 @@ import com.medget.resources.error_required
 import com.medget.resources.forgot_current_password
 import com.medget.resources.help_body
 import com.medget.resources.helpline
+import com.medget.resources.chat_open
+import com.medget.resources.chat_start
+import com.medget.resources.chat_start_body
 import com.medget.resources.here_to_help
 import com.medget.resources.hotline
 import com.medget.resources.location
@@ -203,22 +214,25 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.pluralStringResource
+import androidx.compose.ui.unit.dp
+import com.medget.design.enter
 import org.jetbrains.compose.resources.stringResource
 
 /** Scrolling form scaffold: title bar, content, and an optional pinned action bar. */
 @Composable
-private fun FormScreen(
+internal fun FormScreen(
     title: String,
     bottomPadding: Dp = 130.dp,
     overlay: @Composable BoxScope.() -> Unit = {},
     bar: (@Composable () -> Unit)? = null,
+    scroll: ScrollState = rememberScrollState(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     SystemBarIcons(light = false)
     val nav = LocalNav.current
     ScreenSurface(Modifier.imePadding()) {
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            Modifier.fillMaxSize().verticalScroll(scroll)
                 .padding(start = 16.dp, end = 16.dp, top = headerTop(), bottom = bottomPadding + navBarBottom()),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
@@ -231,7 +245,7 @@ private fun FormScreen(
 }
 
 /** Runs [block] once at a time, tracking busy state and the failure to show. */
-private class Submission(private val scope: CoroutineScope) {
+internal class Submission(private val scope: CoroutineScope) {
     var busy by mutableStateOf(false)
         private set
     var failure by mutableStateOf<Throwable?>(null)
@@ -255,13 +269,13 @@ private class Submission(private val scope: CoroutineScope) {
 }
 
 @Composable
-private fun rememberSubmission(): Submission {
+internal fun rememberSubmission(): Submission {
     val scope = rememberCoroutineScope()
     return remember { Submission(scope) }
 }
 
 /** Opens tel:, mailto: and web links; a device without a handler simply does nothing. */
-private fun UriHandler.open(uri: String) {
+internal fun UriHandler.open(uri: String) {
     runCatching { openUri(uri) }
 }
 
@@ -335,7 +349,7 @@ fun ProfileScreen() {
                     stringResource(Res.string.update_profile), { nav.go(UpdateProfileRoute) }, Modifier.fillMaxWidth(),
                     leading = Icons.Pencil, height = 52.dp, fontSize = 15f,
                 )
-                SoftButton(stringResource(Res.string.change_password), { nav.go(ChangePasswordRoute) }, Modifier.fillMaxWidth(), leading = Icons.Lock)
+                SoftButton(stringResource(Res.string.change_password), { nav.go(ChangePasswordRoute) }, Modifier.fillMaxWidth(), leading = Icons.Lock, height = 52.dp, fontSize = 15f)
             }
             HelplineCard(helpline, Modifier.enter(Enter.Rise, 440), onCall = { uri.open(dial(helpline)) })
             Spacer(Modifier.weight(1f))
@@ -346,7 +360,7 @@ fun ProfileScreen() {
                     nav.restart(LoginRoute)
                 },
                 Modifier.fillMaxWidth().enter(Enter.Rise, 520),
-                tone = ButtonTone.Danger, leading = Icons.Logout,
+                tone = ButtonTone.Danger, leading = Icons.Logout, height = 52.dp, fontSize = 15f,
             )
         }
     }
@@ -373,7 +387,7 @@ private fun HelplineCard(number: String, modifier: Modifier, onCall: () -> Unit)
         sweepAlpha = 0.14f, sweepPeriod = 7000,
     ) {
         Row(Modifier.padding(start = 16.dp, end = 12.dp, top = 14.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            FrostTile(Icons.Headset)
+            FrostTile(Icons.Headset, size = 44.dp, radius = 14.dp)
             Column(Modifier.weight(1f)) {
                 Overline(stringResource(Res.string.helpline), color = Color.White)
                 Txt(number, display(17f, color = Color.White, lineHeight = 24f, tracking = -0.01f), maxLines = 1, fit = true)
@@ -390,29 +404,52 @@ private fun HelplineCard(number: String, modifier: Modifier, onCall: () -> Unit)
 // Update profile
 // =============================================================================================
 
+private val EmailPattern = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")
+
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun UpdateProfileScreen() {
     val store = LocalStore.current
     val nav = LocalNav.current
+    val scope = rememberCoroutineScope()
     val p = store.profile
     var shop by rememberSaveable { mutableStateOf(p.shop) }
     var email by rememberSaveable { mutableStateOf(p.email) }
-    var phone by rememberSaveable { mutableStateOf(p.phone) }
     var address by rememberSaveable { mutableStateOf(p.address) }
-    var invalid by rememberSaveable { mutableStateOf(false) }
+    // One problem per field, shown right under it (and the form scrolls to the first one).
+    var problems by remember { mutableStateOf(emptyMap<String, StringResource>()) }
     var toast by remember { mutableStateOf<String?>(null) }
     val location = remember { LocationDraft(p.division, p.district, p.area) }
     val submission = rememberSubmission()
+    val shopSpot = remember { BringIntoViewRequester() }
+    val emailSpot = remember { BringIntoViewRequester() }
+    val locationSpot = remember { BringIntoViewRequester() }
+    val addressSpot = remember { BringIntoViewRequester() }
 
     val save: () -> Unit = {
-        invalid = shop.isBlank() || phone.isBlank() || !location.complete || address.isBlank()
-        if (!invalid) {
+        val found = buildMap<String, StringResource> {
+            if (shop.isBlank()) put("shop", Res.string.error_shop_name)
+            if (email.isNotBlank() && !EmailPattern.matches(email.trim())) put("email", Res.string.error_email)
+            if (!location.complete) put("location", Res.string.error_location)
+            if (address.isBlank()) put("address", Res.string.error_address)
+        }
+        problems = found
+        if (found.isEmpty()) {
             submission.run {
+                // The phone number is the account's identity: it is sent back unchanged.
                 store.updateProfile(
-                    Profile(shop.trim(), phone.trim(), email.trim(), location.division, location.district, location.area, address.trim()),
+                    Profile(shop.trim(), p.phone, email.trim(), location.division, location.district, location.area, address.trim()),
                 )
                 toast = getString(Res.string.profile_updated)
             }
+        } else {
+            val first = when {
+                "shop" in found -> shopSpot
+                "email" in found -> emailSpot
+                "location" in found -> locationSpot
+                else -> addressSpot
+            }
+            scope.launch { first.bringIntoView() }
         }
     }
 
@@ -434,40 +471,46 @@ fun UpdateProfileScreen() {
         Box(Modifier.fillMaxWidth().enter(Enter.Zoom, 100), contentAlignment = Alignment.Center) { SpinningAvatar(92.dp) }
         Overline(stringResource(Res.string.shop_details), Modifier.enter(Enter.Fade, 160))
         InputField(
-            shop, { shop = it; invalid = false }, Icons.Store, stringResource(Res.string.shop_name_placeholder),
-            Modifier.enter(Enter.Rise, 200), label = stringResource(Res.string.shop_name), required = true,
+            shop, { shop = it; problems = problems - "shop" }, Icons.Store, stringResource(Res.string.shop_name_placeholder),
+            Modifier.bringIntoViewRequester(shopSpot).enter(Enter.Rise, 200), label = stringResource(Res.string.shop_name), required = true,
+            errorText = problems["shop"]?.let { stringResource(it) },
         )
         InputField(
-            email, { email = it }, Icons.Mail, stringResource(Res.string.email_placeholder),
-            Modifier.enter(Enter.Rise, 260), label = stringResource(Res.string.email), optional = true, keyboardType = KeyboardType.Email,
+            email, { email = it; problems = problems - "email" }, Icons.Mail, stringResource(Res.string.email_placeholder),
+            Modifier.bringIntoViewRequester(emailSpot).enter(Enter.Rise, 260), label = stringResource(Res.string.email), optional = true,
+            keyboardType = KeyboardType.Email, errorText = problems["email"]?.let { stringResource(it) },
         )
-        InputField(
-            phone, { phone = it.filter { c -> c.isDigit() || c == '+' }.take(14); invalid = false }, Icons.Phone,
-            stringResource(Res.string.phone_placeholder_long),
-            Modifier.enter(Enter.Rise, 320), label = stringResource(Res.string.phone_number), required = true, keyboardType = KeyboardType.Phone,
-        )
+        Column(Modifier.enter(Enter.Rise, 320), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            InputField(
+                p.phone, {}, Icons.Phone, stringResource(Res.string.phone_placeholder_long),
+                label = stringResource(Res.string.phone_number), readOnly = true,
+            )
+            Txt(stringResource(Res.string.phone_locked), ui(12.5f, 600, Palette.Slate, 17f))
+        }
         Overline(stringResource(Res.string.location), Modifier.padding(top = 4.dp).enter(Enter.Fade, 400))
-        PickerField(
-            stringResource(Res.string.division), location.division, stringResource(Res.string.select_division), Icons.Map, true,
-            { location.picking = LocField.Division }, Modifier.enter(Enter.Rise, 440),
-        )
-        PickerField(
-            stringResource(Res.string.district), location.district, stringResource(Res.string.select_district), Icons.Building,
-            location.division.isNotEmpty(), { location.picking = LocField.District }, Modifier.enter(Enter.Rise, 480),
-        )
-        PickerField(
-            stringResource(Res.string.area), location.area, stringResource(Res.string.select_area), Icons.Pin,
-            location.district.isNotEmpty(), { location.picking = LocField.Area }, Modifier.enter(Enter.Rise, 520),
-        )
+        Column(Modifier.bringIntoViewRequester(locationSpot), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            PickerField(
+                stringResource(Res.string.division), location.division, stringResource(Res.string.select_division), Icons.Map, true,
+                { location.picking = LocField.Division; problems = problems - "location" }, Modifier.enter(Enter.Rise, 440),
+            )
+            PickerField(
+                stringResource(Res.string.district), location.district, stringResource(Res.string.select_district), Icons.Building,
+                location.division.isNotEmpty(), { location.picking = LocField.District; problems = problems - "location" }, Modifier.enter(Enter.Rise, 480),
+            )
+            PickerField(
+                stringResource(Res.string.area), location.area, stringResource(Res.string.select_area), Icons.Pin,
+                location.district.isNotEmpty(), { location.picking = LocField.Area; problems = problems - "location" }, Modifier.enter(Enter.Rise, 520),
+            )
+            problems["location"]?.let { ErrorLine(stringResource(it)) }
+        }
         InputField(
-            address, { address = it; invalid = false }, Icons.Home, stringResource(Res.string.address_placeholder),
-            Modifier.enter(Enter.Rise, 560), label = stringResource(Res.string.address), required = true, multilineHeight = 104.dp,
+            address, { address = it; problems = problems - "address" }, Icons.Home, stringResource(Res.string.address_placeholder),
+            Modifier.bringIntoViewRequester(addressSpot).enter(Enter.Rise, 560), label = stringResource(Res.string.address), required = true,
+            multilineHeight = 104.dp, errorText = problems["address"]?.let { stringResource(it) },
         )
-        if (invalid) ErrorLine(stringResource(Res.string.error_required))
         submission.failure?.let { ErrorLine(errorMessage(it)) }
     }
 }
-
 // =============================================================================================
 // Change password
 // =============================================================================================
@@ -544,27 +587,12 @@ fun ChangePasswordScreen() {
 // Contact us
 // =============================================================================================
 
-private val Topics = listOf(Res.string.topic_order, Res.string.topic_delivery, Res.string.topic_account, Res.string.topic_other)
-
 @Composable
 fun ContactScreen() {
     val store = LocalStore.current
+    val nav = LocalNav.current
     val uri = LocalUriHandler.current
     val support = rememberResource("support", cacheKey = "support") { store.api.support() }
-    var topic by rememberSaveable { mutableIntStateOf(0) }
-    var message by rememberSaveable { mutableStateOf("") }
-    var invalid by rememberSaveable { mutableStateOf(false) }
-    var sent by rememberSaveable { mutableStateOf(false) }
-    val submission = rememberSubmission()
-    val send: () -> Unit = {
-        invalid = message.isBlank()
-        if (!invalid) {
-            submission.run {
-                store.api.sendMessage(ContactMessage(getString(Topics[topic]), message.trim()))
-                sent = true
-            }
-        }
-    }
 
     FormScreen(stringResource(Res.string.contact_us), bottomPadding = 40.dp) {
         DeepPanel(
@@ -579,55 +607,26 @@ fun ContactScreen() {
                 Txt(stringResource(Res.string.help_body), ui(14f, 600, Color.White, 20f), Modifier.padding(top = 4.dp))
             }
         }
+        // Live chat first: the quickest way to reach the team, with replies arriving in the app at once.
+        Column(
+            Modifier.fillMaxWidth().enter(Enter.Rise, 160).glass(RoundedCornerShape(24.dp)).padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Txt(stringResource(Res.string.chat_start), display(18f, lineHeight = 24f))
+            Txt(stringResource(Res.string.chat_start_body), ui(14f, 500, Palette.Slate, 21f))
+            PrimaryButton(stringResource(Res.string.chat_open), { nav.go(ChatRoute) }, Modifier.fillMaxWidth(), leading = Icons.Chat)
+        }
         val info = support.value
         if (info != null) {
-            ContactCard(info, Modifier.enter(Enter.Rise, 180)) { uri.open(it) }
-            if (info.social.isNotEmpty()) SocialRow(info.social, Modifier.enter(Enter.Rise, 220)) { uri.open(it) }
+            ContactCard(info, Modifier.enter(Enter.Rise, 220)) { uri.open(it) }
+            if (info.social.isNotEmpty()) SocialRow(info.social, Modifier.enter(Enter.Rise, 260)) { uri.open(it) }
         } else {
             Column(Modifier.fillMaxWidth().card(RoundedCornerShape(24.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                 repeat(4) { Bone(null, 40.dp, radius = 12.dp) }
             }
         }
-        AnimatedContent(
-            sent,
-            Modifier.enter(Enter.Rise, 260),
-            transitionSpec = { (fadeIn(tween(300)) + scaleIn(tween(500, easing = Ease.Emphasized), 0.94f)) togetherWith fadeOut(tween(180)) },
-            label = "contact",
-        ) { isSent ->
-            if (isSent) {
-                SuccessCard(
-                    stringResource(Res.string.message_sent),
-                    { Txt(stringResource(Res.string.message_sent_body), ui(14f, 500, Palette.Slate, 21f), align = TextAlign.Center) },
-                    stringResource(Res.string.send_another),
-                ) { sent = false; message = ""; topic = 0 }
-            } else {
-                Column(
-                    Modifier.fillMaxWidth().glass(RoundedCornerShape(24.dp)).padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
-                ) {
-                    Txt(stringResource(Res.string.send_us_message), display(18f, lineHeight = 24f))
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FieldLabel(stringResource(Res.string.topic))
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Topics.forEachIndexed { i, t -> TopicChip(stringResource(t), i == topic, Modifier.weight(1f)) { topic = i } }
-                        }
-                    }
-                    InputField(
-                        message, { message = it; invalid = false }, Icons.Pencil, stringResource(Res.string.message_placeholder),
-                        label = stringResource(Res.string.message), required = true, multilineHeight = 112.dp, error = invalid,
-                    )
-                    if (invalid) ErrorLine(stringResource(Res.string.error_message))
-                    submission.failure?.let { ErrorLine(errorMessage(it)) }
-                    PrimaryButton(
-                        stringResource(if (submission.busy) Res.string.sending else Res.string.send_message), send, Modifier.fillMaxWidth(),
-                        leading = Icons.Send, loading = submission.busy,
-                    )
-                }
-            }
-        }
     }
 }
-
 /** Helpline, phone, email and office, each one tap away. */
 @Composable
 private fun ContactCard(info: SupportInfo, modifier: Modifier, open: (String) -> Unit) {

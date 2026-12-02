@@ -12,7 +12,10 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.MarqueeSpacing
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -43,6 +46,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.collectLatest
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import androidx.compose.foundation.clickable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -61,7 +71,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import com.medget.ListKind
 import com.medget.LocalNav
@@ -109,13 +118,11 @@ import com.medget.design.bangla
 import com.medget.design.bannerArt
 import com.medget.design.card
 import com.medget.design.display
-import com.medget.design.enter
 import com.medget.design.floating
 import com.medget.design.glass
 import com.medget.design.headerTop
 import com.medget.design.navBarBottom
 import com.medget.design.rememberDataIntro
-import com.medget.design.shadows
 import com.medget.design.spinning
 import com.medget.design.statusBarTop
 import com.medget.design.tap
@@ -134,11 +141,14 @@ import com.medget.resources.up_to
 import com.medget.resources.view_all
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
+import androidx.compose.ui.unit.dp
+import com.medget.design.enter
+import com.medget.design.shadows
 
 // The Home tab: header, ticker, search, offers, collections, brands and product rails.
 /** Space the floating tab bar occupies, so lists can scroll clear of it. */
 @Composable
-fun tabBarClearance(): Dp = 64.dp + 12.dp + navBarBottom() + 28.dp
+fun tabBarClearance(): Dp = BarHeight + BarBottom + navBarBottom() + 24.dp
 
 /** The bag button now sits in the tab bar, so tabs need no extra room for it. */
 internal val FabClearance = 0.dp
@@ -198,7 +208,7 @@ private fun LazyListScope.homeFeed(feed: HomeFeed, intro: com.medget.design.Intr
         }
     }
     item("collections", contentType = "collections") {
-        WithIntro(intro) { CollectionShortcuts(Side.padding(top = 18.dp).enter(Enter.Rise, 360)) }
+        WithIntro(intro) { CollectionShortcuts(Side.padding(top = 16.dp).enter(Enter.Rise, 360)) }
     }
     if (feed.brands.isNotEmpty()) {
         item("brandsHead", contentType = "head") {
@@ -211,7 +221,7 @@ private fun LazyListScope.homeFeed(feed: HomeFeed, intro: com.medget.design.Intr
                 )
             }
         }
-        item("brands", contentType = "brands") { WithIntro(intro) { BrandRow(feed.brands, Modifier.padding(top = 8.dp)) } }
+        item("brands", contentType = "brands") { WithIntro(intro) { BrandRow(feed.brands, Modifier.padding(top = 12.dp)) } }
     }
     feed.rails.forEachIndexed { i, rail ->
         if (rail.products.isEmpty()) return@forEachIndexed
@@ -219,13 +229,13 @@ private fun LazyListScope.homeFeed(feed: HomeFeed, intro: com.medget.design.Intr
             WithIntro(intro) {
                 val nav = LocalNav.current
                 SectionHeader(
-                    rail.title, Side.padding(top = if (i == 0) 16.dp else 8.dp).enter(Enter.Rise, 600 + i * 60),
+                    rail.title, Side.padding(top = 24.dp).enter(Enter.Rise, 600 + i * 60),
                     action = stringResource(Res.string.view_all),
                     onAction = { nav.go(ProductListRoute(ListKind.Category, rail.categoryId, rail.title)) },
                 )
             }
         }
-        item("rail-${rail.categoryId}", contentType = "rail") { WithIntro(intro) { ProductRail(rail, 660 + i * 60) } }
+        item("rail-${rail.categoryId}", contentType = "rail") { WithIntro(intro) { ProductGrid(rail, 660 + i * 60) } }
     }
 }
 
@@ -234,15 +244,15 @@ private fun LazyListScope.homeSkeleton() {
     item("offersBone") { Bone(null, 206.dp, Side.padding(top = 16.dp), radius = 28.dp) }
     item("collectionsBone") {
         Row(Side.padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Bone(null, 76.dp, Modifier.weight(1f), radius = 22.dp)
-            Bone(null, 76.dp, Modifier.weight(1f), radius = 22.dp)
+            Bone(null, 76.dp, Modifier.weight(1f), radius = 24.dp)
+            Bone(null, 76.dp, Modifier.weight(1f), radius = 24.dp)
         }
     }
     item("brandsBone") {
         Row(Side.padding(top = 28.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             repeat(4) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Bone(64.dp, 64.dp, radius = 32.dp)
+                    Bone(64.dp, 64.dp, radius = 20.dp)
                     Bone(52.dp, 10.dp)
                 }
             }
@@ -288,7 +298,7 @@ private fun CompactHeader(onLogo: () -> Unit) {
     val nav = LocalNav.current
     Column(Modifier.fillMaxWidth().background(Palette.Canvas.copy(alpha = 0.94f))) {
         Row(
-            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = statusBarTop() + 6.dp, bottom = 12.dp),
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = statusBarTop() + 4.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -296,7 +306,7 @@ private fun CompactHeader(onLogo: () -> Unit) {
             Row(
                 Modifier.weight(1f).height(48.dp)
                     .tap(pressedScale = 0.98f) { nav.go(SearchRoute()) }
-                    .card(RoundedCornerShape(24.dp), listOf(Elevation(12.dp, 24.dp, (-16).dp, Color(0x59102060))))
+                    .card(RoundedCornerShape(24.dp), Shadows.Search)
                     .padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -315,7 +325,7 @@ private fun CompactHeader(onLogo: () -> Unit) {
 private fun Ticker(text: String, modifier: Modifier) {
     val store = LocalStore.current
     AnimatedVisibility(
-        store.tickerVisible,
+        text != store.dismissedAnnouncement,
         modifier,
         exit = shrinkVertically(tween(380, easing = Ease.Emphasized)) + fadeOut(tween(200)),
     ) {
@@ -357,7 +367,7 @@ private fun Ticker(text: String, modifier: Modifier) {
                     maxLines = 1,
                 )
             }
-            Box(Modifier.size(44.dp).tap(pressedScale = 0.9f) { store.tickerVisible = false }, contentAlignment = Alignment.Center) {
+            Box(Modifier.size(44.dp, 38.dp).tap(pressedScale = 0.9f) { store.dismissAnnouncement(text) }, contentAlignment = Alignment.Center) {
                 Icon(Icons.Close, 16.dp, Palette.Slate, 2.2f)
             }
         }
@@ -407,18 +417,28 @@ private fun openBanner(nav: com.medget.Nav, banner: Banner) {
 private fun OfferCarousel(banners: List<Banner>, modifier: Modifier) {
     val nav = LocalNav.current
     val pager = rememberPagerState { banners.size }
+    val scope = rememberCoroutineScope()
     val progress = remember { Animatable(0f) }
-    val dragging = pager.isScrollInProgress
+    // Only a finger on the pager pauses the slideshow. Its own page change must not: that scroll also reports
+    // "scroll in progress", and treating it as a drag cancelled the slide half way (the carousel never moved).
+    val held by pager.interactionSource.collectIsDraggedAsState()
     val running = LocalMotionGate.current.running
-    LaunchedEffect(pager.settledPage, dragging, running) {
-        if (dragging || !running || banners.size < 2) return@LaunchedEffect
+    LaunchedEffect(pager.settledPage, held, running, banners.size) {
+        if (held || !running || banners.size < 2) { progress.snapTo(0f); return@LaunchedEffect }
         progress.snapTo(0f)
         delay(if (pager.settledPage == 0) 1000 else 0)
         progress.animateTo(1f, tween(5000, easing = LinearEasing))
         pager.animateScrollToPage((pager.settledPage + 1) % banners.size, animationSpec = tween(750, easing = Ease.Emphasized))
     }
-    // The slides' shared drop shadow is drawn once behind the pager: inside it, the pager's clip
-    // would cut the shadow off.
+    // A swipe must not open the offer when the finger lifts: taps are ignored while the pager moves and just after.
+    var swiping by remember { mutableStateOf(false) }
+    LaunchedEffect(pager) {
+        snapshotFlow { pager.isScrollInProgress }.collectLatest { moving ->
+            if (moving) swiping = true else { delay(250); swiping = false }
+        }
+    }
+    // Offer carousel (ui.md 2.6): 206 high, 28 corner. The slides' shared drop shadow is drawn once behind
+    // the pager: inside it, the pager's clip would cut the shadow off.
     BoxWithConstraints(modifier.fillMaxWidth().height(206.dp)) {
         val cardWidth = maxWidth - 32.dp
         Box(Modifier.padding(horizontal = 16.dp).fillMaxSize().shadows(RoundedCornerShape(28.dp), Shadows.Hero))
@@ -428,27 +448,36 @@ private fun OfferCarousel(banners: List<Banner>, modifier: Modifier) {
             pageSpacing = 32.dp, key = { banners[it].id },
         ) { page ->
             val banner = banners[page]
-            OfferCard(banner, pager, page, cardWidth) { openBanner(nav, banner) }
+            OfferCard(banner, pager, page, cardWidth) { if (!swiping && !pager.isScrollInProgress) openBanner(nav, banner) }
         }
         if (banners.size > 1) {
             Row(
-                Modifier.align(Alignment.BottomStart).padding(start = 16.dp + 22.dp, bottom = 16.dp),
+                Modifier.align(Alignment.BottomStart).padding(start = 16.dp + 22.dp, bottom = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 repeat(banners.size) { i ->
                     val active = i == pager.currentPage
                     val w by animateDpAsState(if (active) 26.dp else 6.dp, tween(400, easing = Ease.Emphasized), label = "dot")
+                    // The dots jump to their offer; the 24 high slot makes the 4 high bar easy to hit.
                     Box(
-                        Modifier.width(w).height(4.dp).clip(RoundedCornerShape(2.dp))
-                            .background(Color.White.copy(alpha = if (active) 0.32f else 0.45f)),
+                        Modifier.width(w).height(24.dp)
+                            .clickable(interactionSource = null, indication = null, role = androidx.compose.ui.semantics.Role.Tab) {
+                                scope.launch { pager.animateScrollToPage(i, animationSpec = tween(600, easing = Ease.Emphasized)) }
+                            },
+                        contentAlignment = Alignment.Center,
                     ) {
-                        if (active) {
-                            Box(
-                                Modifier.fillMaxSize()
-                                    .graphicsLayer { scaleX = progress.value; transformOrigin = TransformOrigin(0f, 0.5f) }
-                                    .background(Color.White),
-                            )
+                        Box(
+                            Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp))
+                                .background(Color.White.copy(alpha = if (active) 0.32f else 0.45f)),
+                        ) {
+                            if (active) {
+                                Box(
+                                    Modifier.fillMaxSize()
+                                        .graphicsLayer { scaleX = progress.value; transformOrigin = TransformOrigin(0f, 0.5f) }
+                                        .background(Color.White),
+                                )
+                            }
                         }
                     }
                 }
@@ -461,21 +490,22 @@ private fun OfferCarousel(banners: List<Banner>, modifier: Modifier) {
 private fun OfferCard(banner: Banner, pager: PagerState, page: Int, cardWidth: Dp, onClick: () -> Unit) {
     DeepPanel(
         Modifier.fillMaxSize().tap(pressedScale = 0.98f, onClick = onClick),
+        radius = 28.dp,
         shadow = emptyList(), // drawn once behind the pager
         orbs = arrayOf(
-            Orb(270.dp, right = (-70).dp, top = (-90).dp, fill = 0.10f, rim = 0.20f),
-            Orb(230.dp, right = 30.dp, bottom = (-130).dp, fill = 0.07f, rim = 0.14f),
+            Orb(272.dp, right = (-70).dp, top = (-90).dp, fill = 0.10f, rim = 0.20f),
+            Orb(232.dp, right = 30.dp, bottom = (-130).dp, fill = 0.07f, rim = 0.14f),
         ),
     ) {
         fun offset() = (pager.currentPage - page) + pager.currentPageOffsetFraction
         val art = remember(banner.art) { bannerArt(banner.art) }
         val ratio = art.viewBox.width / art.viewBox.height
-        // The art takes at most 36% of the card; the copy gets the rest and shrinks to fit it.
-        val artHeight = min(146.dp, (cardWidth * 0.36f) / ratio)
+        // The art is 146 high; the copy gets the rest and shrinks to fit it.
+        val artHeight = min(146.dp, (cardWidth * 0.40f) / ratio)
         val artWidth = artHeight * ratio
         Column(
             Modifier.padding(start = 22.dp, top = 20.dp)
-                .widthIn(max = cardWidth - 22.dp - artWidth - 26.dp)
+                .widthIn(max = cardWidth - 22.dp - artWidth - 20.dp)
                 .graphicsLayer {
                     compositingStrategy = com.medget.FadeCompositing
                     translationX = offset() * 40.dp.toPx()
@@ -483,8 +513,7 @@ private fun OfferCard(banner: Banner, pager: PagerState, page: Int, cardWidth: D
                 },
         ) {
             Box(
-                Modifier.height(22.dp).shadows(RoundedCornerShape(11.dp), listOf(Elevation(6.dp, 12.dp, (-6).dp, Color(0x99780014))))
-                    .background(Grad.Red, RoundedCornerShape(11.dp)).padding(horizontal = 9.dp),
+                Modifier.height(22.dp).background(Palette.Red, RoundedCornerShape(11.dp)).padding(horizontal = 9.dp),
                 contentAlignment = Alignment.Center,
             ) { Txt(banner.badge, ui(10.5f, 800, Color.White, tracking = 0.08f), maxLines = 1, fit = true) }
             Txt(stringResource(Res.string.up_to), ui(11f, 800, Color.White, tracking = 0.16f), Modifier.padding(top = 12.dp))
@@ -497,7 +526,6 @@ private fun OfferCard(banner: Banner, pager: PagerState, page: Int, cardWidth: D
             }
             Row(
                 Modifier.padding(top = 10.dp).height(40.dp)
-                    .shadows(RoundedCornerShape(20.dp), listOf(Elevation(10.dp, 20.dp, (-10).dp, Color(0xB306156A))))
                     .background(Color.White, RoundedCornerShape(20.dp)).padding(start = 16.dp, end = 5.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -509,7 +537,7 @@ private fun OfferCard(banner: Banner, pager: PagerState, page: Int, cardWidth: D
             }
         }
         Box(
-            Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 22.dp).size(artWidth.coerceAtLeast(96.dp), 22.dp)
+            Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 26.dp).size(140.dp, 22.dp)
                 .drawBehind {
                     scale(1f, size.height / size.width) {
                         drawCircle(
@@ -555,19 +583,18 @@ private fun CollectionTile(
     modifier: Modifier,
     onClick: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(22.dp)
-    val wash = remember(tint) { WashBrush(tint, cx = 0.1f, cy = 0.1f, stop = 0.9f) }
+    val shape = RoundedCornerShape(24.dp)
     Row(
-        modifier.heightIn(min = 76.dp).tap(pressedScale = 0.97f, onClick = onClick)
-            .shadows(shape, Shadows.Card).clip(shape).background(wash)
-            .padding(start = 10.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
+        modifier.heightIn(min = 68.dp).tap(pressedScale = 0.97f, onClick = onClick)
+            .card(shape)
+            .padding(start = 12.dp, end = 10.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        IconTile(icon, size = 34.dp, radius = 11.dp, bg = Color.White, fg = ink, iconSize = 17.dp, stroke = 2.2f)
+        IconTile(icon, size = 40.dp, radius = 12.dp, bg = tint, fg = ink, iconSize = 20.dp, stroke = 2.2f)
         Column(Modifier.weight(1f)) {
-            Txt(title, ui(13.5f, 800, Palette.Ink, 18f, tracking = -0.01f), maxLines = 1, fit = true)
-            Txt(subtitle, ui(11.5f, 600, Palette.Slate, 15f), maxLines = 2)
+            Txt(title, ui(15f, 800, Palette.Ink, 20f, tracking = -0.01f), maxLines = 1, fit = true)
+            Txt(subtitle, ui(12f, 600, Palette.Slate, 16f), maxLines = 2)
         }
     }
 }
@@ -594,16 +621,14 @@ private fun BrandRow(brands: List<Brand>, modifier: Modifier) {
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         itemsIndexed(brands, key = { _, b -> b.id }) { i, brand ->
-            BrandBubble(brand, i, Modifier.width(80.dp).enter(Enter.Rise, 460 + i * 60)) { open(brand) }
+            BrandBubble(brand, i, Modifier.width(76.dp).enter(Enter.Rise, 460 + i * 60)) { open(brand) }
         }
     }
 }
 
+/** Top Brands badge (ui.md 2.6): a slowly spinning conic ring, a white disc, a blue-tint disc with the initial. */
 @Composable
 private fun BrandBubble(brand: Brand, index: Int, modifier: Modifier, onClick: () -> Unit) {
-    // Each ring starts at its own angle and turns at its own pace so the row never moves in lockstep.
-    val ringStart = (index * 97) % 360
-    val spinMs = 9000 + index * 1300
     Column(
         modifier.tap(pressedScale = 0.92f, onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -611,36 +636,36 @@ private fun BrandBubble(brand: Brand, index: Int, modifier: Modifier, onClick: (
     ) {
         Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
             Box(
-                Modifier.size(64.dp).graphicsLayer { rotationZ = ringStart - 90f }.spinning(spinMs)
-                    .drawBehind {
-                        drawCircle(
-                            Brush.sweepGradient(listOf(Palette.Blue, Palette.Periwinkle, Color(0xFFE0243B), Palette.Blue)),
-                        )
-                    },
+                Modifier.size(64.dp).spinning(10000 + index * 700).drawBehind {
+                    drawCircle(Brush.sweepGradient(listOf(Palette.Blue, Palette.Periwinkle, Palette.Red, Palette.Blue)))
+                },
             )
             Box(Modifier.size(60.dp).background(Color.White, CircleShape), contentAlignment = Alignment.Center) {
-                Box(Modifier.size(54.dp).background(Color(brand.tint), CircleShape), contentAlignment = Alignment.Center) {
-                    Txt(brand.initial, display(21f, color = Color(brand.ink)))
+                Box(Modifier.size(54.dp).background(Palette.BlueTint, CircleShape), contentAlignment = Alignment.Center) {
+                    Txt(brand.initial, display(21f, color = Palette.BlueDeep))
                 }
             }
         }
-        Txt(brand.name, ui(12f, 700, Palette.Body, 16f), Modifier.padding(horizontal = 2.dp), align = TextAlign.Center, fit = true)
+        Txt(brand.name, ui(12f, 700, Palette.Body, 16f), Modifier.padding(horizontal = 2.dp), align = TextAlign.Center, maxLines = 1, fit = true)
     }
 }
 
-// ------------------------------------------------------------------------------------ Rails
+// ------------------------------------------------------------------------------------ Grids
 
-/** A category shelf that scrolls sideways. */
+/** A category's products as a two-column grid, 12 apart; each row shares its tallest card's height (ui.md 3.5). */
 @Composable
-private fun ProductRail(rail: Rail, delay: Int) {
-    LazyRow(
-        Modifier.fillMaxWidth(),
-        // Vertical room keeps the cards' shadows inside the row.
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 22.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+private fun ProductGrid(rail: Rail, delay: Int) {
+    Column(
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        itemsIndexed(rail.products, key = { _, p -> p.id }, contentType = { _, _ -> "card" }) { i, p ->
-            ProductCard(p, "home-${rail.categoryId}", Modifier.width(168.dp).enter(Enter.Rise, delay + i.coerceAtMost(3) * 60))
+        rail.products.take(4).chunked(2).forEachIndexed { r, row ->
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                row.forEachIndexed { c, p ->
+                    ProductCard(p, "home-${rail.categoryId}", Modifier.weight(1f).fillMaxHeight().enter(Enter.Rise, delay + (r * 2 + c).coerceAtMost(3) * 60))
+                }
+                if (row.size == 1) Spacer(Modifier.weight(1f))
+            }
         }
     }
 }

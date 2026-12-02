@@ -24,8 +24,12 @@ data class Product(
     /** When the product was added to the catalogue (epoch millis). */
     val addedAt: Long = 0,
 ) {
-    val discount: Int get() = if (mrp <= 0) 0 else ((mrp - price) * 100f / mrp).roundToInt()
+    /** Whole percent off, rounded down so a badge never promises more than the real saving (9.7% shows as 9%). */
+    val discount: Int get() = if (mrp <= 0 || price >= mrp) 0 else ((mrp - price) * 100) / mrp
     val maxOrder: Int get() = units ?: 99
+
+    /** The description says it is a prescription medicine; checkout asks the pharmacy to confirm it will show the prescription. */
+    val requiresPrescription: Boolean get() = description.contains("prescription", ignoreCase = true)
 }
 
 @Immutable
@@ -115,6 +119,8 @@ data class Registration(
     val area: String,
     val address: String,
     val password: String,
+    /** Optional code from a referrer; gives a welcome discount on the first order. */
+    val referralCode: String = "",
 )
 
 @Serializable
@@ -170,7 +176,19 @@ data class Order(
     /** Extra discount on the whole order (cart-value and tier offers), in Taka. */
     val discount: Int = 0,
     val deliveryCharge: Int = 0,
+    /** "standard" or "express". */
+    val delivery: String = "standard",
+    /** "none", "requested", "approved" or "refused": the pharmacy's request to cancel the order. */
+    val cancelRequest: String = "none",
+    /** The prize won on the spin-and-win wheel, if the order earned one and it was played. */
+    val prize: String? = null,
+    /** The order earned a spin that has not been played yet. */
+    val canSpin: Boolean = false,
+    /** The order has not shipped and no cancellation was requested yet. */
+    val canCancel: Boolean = false,
 ) {
+    val express: Boolean get() = delivery == "express"
+
     /** Sum of the lines, before the order discount and delivery charge. */
     val linesTotal: Int get() = lines.sumOf { it.total }
     val total: Int get() = linesTotal - discount + deliveryCharge
@@ -181,6 +199,10 @@ data class Order(
 /** What the server says about the service itself: set while the distributor has switched the app into maintenance. */
 @Serializable
 data class MaintenanceStatus(val maintenance: Boolean = false, val message: String = "", val until: Long? = null)
+
+/** Answer to the live long poll: a fingerprint of what the app shows, plus the maintenance state. */
+@Serializable
+data class LiveState(val key: String, val maintenance: MaintenanceStatus = MaintenanceStatus())
 
 /** The price of the bag as the server will charge it: offers and the delivery charge for the pharmacy's area. */
 @Immutable
@@ -208,7 +230,13 @@ data class GeoDistrict(val name: String, val areas: List<GeoArea> = emptyList())
 data class GeoDivision(val name: String, val districts: List<GeoDistrict> = emptyList())
 
 @Serializable
-data class PlaceOrderRequest(val lines: List<PlaceOrderLine>, val deliverTo: String, val payment: PaymentMethod)
+data class PlaceOrderRequest(
+    val lines: List<PlaceOrderLine>,
+    val deliverTo: String,
+    val payment: PaymentMethod,
+    /** "standard" or "express". */
+    val delivery: String = "standard",
+)
 
 @Serializable
 data class PlaceOrderLine(val productId: String, val qty: Int)
@@ -240,6 +268,35 @@ data class ProductRequest(
 
 @Serializable
 data class ContactMessage(val topic: String, val message: String)
+
+/** One slice of the spin-and-win wheel. [color] is "#rrggbb". */
+@Immutable
+@Serializable
+data class WheelPrize(val id: String, val title: String, val color: String = "#3864F8", val category: String = "")
+
+/** What the wheel offers: the order size that earns a spin, and the prizes still in stock. */
+@Immutable
+@Serializable
+data class Rewards(val spinMinOrder: Int = 0, val prizes: List<WheelPrize> = emptyList())
+
+@Immutable
+@Serializable
+data class ChatMessage(val fromSupport: Boolean, val text: String, val at: Long)
+
+/** A conversation with MediFast support; staff replies arrive live. */
+@Immutable
+@Serializable
+data class Conversation(
+    val id: String,
+    val code: String,
+    val subject: String,
+    val status: String = "new",
+    val createdAt: Long = 0,
+    val messages: List<ChatMessage> = emptyList(),
+) {
+    val lastAt: Long get() = messages.lastOrNull()?.at ?: createdAt
+    val awaitingReply: Boolean get() = messages.lastOrNull()?.fromSupport == false
+}
 
 /** How to reach the distributor; shown on Contact Us and the profile. */
 @Immutable

@@ -64,5 +64,5 @@ $name = if ($ApiUrl) { 'Medget-connected.apk' } else { 'Medget.apk' }
 Copy-Item $apk.FullName "$root/dist/$name" -Force
 
 Write-Host "== Done" -ForegroundColor Green
-if ($ApiUrl) { Write-Host "API: $ApiUrl   Sign in: 01700000000 / demo1234" -ForegroundColor Yellow }
+if ($ApiUrl) { Write-Host "API: $ApiUrl   (create a pharmacy account in the app, or add one in the admin panel under Customers)" -ForegroundColor Yellow }
 Get-ChildItem "$root/dist" | Select-Object Name, @{ n = 'MB'; e = { [math]::Round($_.Length / 1MB, 1) } }, LastWriteTime | Format-Table -AutoSize

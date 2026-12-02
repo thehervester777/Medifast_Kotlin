@@ -75,7 +75,6 @@ import com.medget.design.ScreenSurface
 import com.medget.design.SoftButton
 import com.medget.design.Txt
 import com.medget.design.display
-import com.medget.design.enter
 import com.medget.design.headerTop
 import com.medget.design.orbs
 import com.medget.design.overline
@@ -85,6 +84,8 @@ import com.medget.design.errorMessage
 import com.medget.design.tap
 import com.medget.design.ui
 import com.medget.resources.Res
+import com.medget.resources.referral_code
+import com.medget.resources.referral_placeholder
 import com.medget.resources.address
 import com.medget.resources.address_placeholder
 import com.medget.resources.and
@@ -122,6 +123,7 @@ import com.medget.resources.terms_of_service
 import com.medget.resources.terms_prefix
 import kotlinx.coroutines.CancellationException
 import org.jetbrains.compose.resources.StringResource
+import com.medget.design.enter
 import org.jetbrains.compose.resources.stringResource
 
 private data class StepInfo(val title: StringResource, val subtitle: StringResource, val icon: com.medget.design.IconSpec)
@@ -146,6 +148,7 @@ fun SignUpScreen() {
     var address by rememberSaveable { mutableStateOf("") }
     var pw by rememberSaveable { mutableStateOf("") }
     var pw2 by rememberSaveable { mutableStateOf("") }
+    var referral by rememberSaveable { mutableStateOf("") }
     var error by remember { mutableStateOf<StringResource?>(null) }
     var failure by remember { mutableStateOf<Throwable?>(null) }
     val location = remember { LocationDraft("", "", "") }
@@ -179,6 +182,7 @@ fun SignUpScreen() {
                                 area = location.area,
                                 address = address.trim(),
                                 password = pw,
+                                referralCode = referral.trim(),
                             ),
                         )
                         store.resetPhone = phone.trim()
@@ -197,7 +201,7 @@ fun SignUpScreen() {
 
     // Short phones get a tighter header so more of the form is visible.
     val lift = if (LocalScreen.current.short) 32.dp else 0.dp
-    ScreenSurface(glow = 0.14f, glowHeight = 300.dp, modifier = Modifier.imePadding()) {
+    ScreenSurface(glowHeight = 300.dp, modifier = Modifier.imePadding()) {
         // Blue header
         Box(
             Modifier.fillMaxWidth().height(276.dp - lift + dy).enter(Enter.Fade, 50)
@@ -324,6 +328,11 @@ fun SignUpScreen() {
                                 address, { address = it; error = null }, Icons.Home, stringResource(Res.string.address_placeholder),
                                 Modifier.enter(Enter.Rise, 280, always = true), label = stringResource(Res.string.address), required = true,
                                 multilineHeight = 104.dp,
+                            )
+                            InputField(
+                                referral, { referral = it.uppercase().filter { c -> c.isLetterOrDigit() || c == '-' }.take(20); error = null },
+                                Icons.Tag, stringResource(Res.string.referral_placeholder),
+                                Modifier.enter(Enter.Rise, 340, always = true), label = stringResource(Res.string.referral_code), optional = true,
                             )
                         }
                         else -> {

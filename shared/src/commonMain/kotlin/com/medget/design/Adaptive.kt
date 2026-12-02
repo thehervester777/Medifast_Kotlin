@@ -25,17 +25,23 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/** Narrowest layout the screens are designed for; smaller phones are scaled down to it. */
+/** Narrowest layout the screens are designed for: the layout is never narrower than this, whatever the phone. */
 private val DesignWidth = 360.dp
 
 /** Never shrink further than this (a 295dp-wide window still reads as a 360dp one). */
 private const val MinScale = 0.82f
 
 /**
- * Upper bound for the system font size. Beyond this, fixed-size elements (buttons, chips, the tab
- * bar) would clip; 120% still gives a clearly larger reading size.
+ * Sizes are the UI spec's (ui.md), 1:1 in dp on every phone 360dp wide or more: the layout simply gets
+ * wider, as it does on the design's 390 frame. Only narrower windows are scaled down.
  */
-private const val MaxFontScale = 1.2f
+private const val MaxScale = 1.0f
+
+/**
+ * Upper bound for the system font size (ui.md 1.1): text follows the system up to 1.15x. Beyond this,
+ * fixed-size elements (buttons, chips, the tab bar) would clip.
+ */
+private const val MaxFontScale = 1.15f
 
 /** The window the app draws into, in the app's (possibly scaled) dp. */
 @Immutable
@@ -50,20 +56,20 @@ class ScreenSize(val width: Dp, val height: Dp, val usableHeight: Dp) {
 val LocalScreen = staticCompositionLocalOf { ScreenSize(390.dp, 844.dp, 763.dp) }
 
 /**
- * Fits the app to the phone: narrow screens are scaled down uniformly so every layout keeps its
- * proportions, the system font size is capped at [MaxFontScale], and [LocalScreen] tells screens
+ * Fits the app to the phone: narrow screens are scaled down and larger ones up (to [MaxScale]) uniformly so
+ * every layout keeps its proportions, the system font size is capped at [MaxFontScale], and [LocalScreen] tells screens
  * how much room they have.
  */
 @Composable
 fun AdaptiveScreen(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
     BoxWithConstraints(modifier) {
         val outer = LocalDensity.current
-        val scale = (maxWidth / DesignWidth).coerceIn(MinScale, 1f)
+        val s = (maxWidth / DesignWidth).coerceIn(MinScale, MaxScale)
         val fontScale = outer.fontScale.coerceIn(0.85f, MaxFontScale)
-        val density = remember(outer.density, scale, fontScale) { Density(outer.density * scale, fontScale) }
+        val density = remember(outer.density, s, fontScale) { Density(outer.density * s, fontScale) }
         CompositionLocalProvider(LocalDensity provides density) {
-            val width = maxWidth / scale
-            val height = maxHeight / scale
+            val width = maxWidth / s
+            val height = maxHeight / s
             val usable = height - statusBarTop() - navBarBottom()
             val screen = remember(width, height, usable) { ScreenSize(width, height, usable) }
             CompositionLocalProvider(LocalScreen provides screen) {

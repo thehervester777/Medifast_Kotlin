@@ -51,7 +51,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -74,7 +73,6 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.medget.ForgotRoute
 import com.medget.LocalNav
@@ -119,13 +117,11 @@ import com.medget.design.Wordmark
 import com.medget.design.breathing
 import com.medget.design.display
 import com.medget.design.drifting
-import com.medget.design.enter
 import com.medget.design.floating
 import com.medget.design.glass
 import com.medget.design.headerTop
 import com.medget.design.navBarBottom
 import com.medget.design.orbs
-import com.medget.design.shadows
 import com.medget.design.skewX
 import com.medget.design.sweep
 import com.medget.design.tap
@@ -134,6 +130,7 @@ import com.medget.design.ui
 import com.medget.resources.Res
 import com.medget.resources.back_to_log_in
 import com.medget.resources.back_to_login
+import com.medget.resources.reset_back_signed_in
 import com.medget.resources.change
 import com.medget.resources.code_sent
 import com.medget.resources.confirm_password
@@ -141,6 +138,7 @@ import com.medget.resources.confirm_password_placeholder
 import com.medget.resources.create_account_link
 import com.medget.resources.demo_hint
 import com.medget.resources.demo_otp_hint
+import com.medget.resources.otp_staff_hint
 import com.medget.resources.didnt_get_code
 import com.medget.resources.enter_code
 import com.medget.resources.error_enter_confirm
@@ -180,6 +178,10 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.unit.dp
+import com.medget.design.enter
+import com.medget.design.shadows
 import org.jetbrains.compose.resources.stringResource
 
 const val HELPLINE = "+8801952677396"
@@ -446,7 +448,7 @@ fun LoginScreen() {
     val short = LocalScreen.current.short
     val lift = if (short) 84.dp else 0.dp
     val k = if (short) 0.82f else 1f
-    ScreenSurface(glow = 0.14f, glowHeight = 300.dp) {
+    ScreenSurface(glowHeight = 300.dp) {
         Box(
             Modifier.fillMaxWidth().height(330.dp - lift + dy).enter(Enter.Fade, 50)
                 .background(Grad.Deep)
@@ -459,9 +461,9 @@ fun LoginScreen() {
             Row(
                 Modifier.align(Alignment.TopCenter).offset(y = 56.dp + dy).enter(Enter.Zoom, 200)
                     .height(56.dp)
-                    .shadows(RoundedCornerShape(28.dp), listOf(Elevation(18.dp, 36.dp, (-18).dp, Color(0xB3040E4C))))
-                    .background(Color.White.copy(alpha = 0.96f), RoundedCornerShape(28.dp))
-                    .border(1.dp, Color.White, RoundedCornerShape(28.dp))
+                    .shadows(RoundedCornerShape(18.dp), listOf(Elevation(18.dp, 36.dp, (-18).dp, Color(0xB3040E4C))))
+                    .background(Color.White.copy(alpha = 0.96f), RoundedCornerShape(18.dp))
+                    .border(1.dp, Color.White, RoundedCornerShape(18.dp))
                     .padding(start = 14.dp, end = 22.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -535,7 +537,7 @@ fun LoginScreen() {
             Spacer(Modifier.height(20.dp))
             Box(Modifier.fillMaxWidth().enter(Enter.Rise, 620), contentAlignment = Alignment.Center) {
                 Row(
-                    Modifier.height(44.dp).tap { uri.openUri("tel:$HELPLINE") }.glass(RoundedCornerShape(22.dp)).padding(horizontal = 16.dp),
+                    Modifier.height(46.dp).tap { uri.openUri("tel:$HELPLINE") }.glass(RoundedCornerShape(23.dp)).padding(horizontal = 18.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
@@ -589,7 +591,7 @@ private fun HeroStep(
                 Box(Modifier.size(164.dp * k).breathing(3600, 1100).glass(CircleShape))
                 Box(
                     Modifier.size(112.dp * k).enter(Enter.Pop, 200, 700)
-                        .shadows(CircleShape, listOf(Elevation(22.dp, 40.dp, (-16).dp, Color(0xD91F4FE0))))
+                        .shadows(CircleShape, Shadows.BlueSmall)
                         .background(Grad.Blue, CircleShape),
                     contentAlignment = Alignment.Center,
                 ) { Box(Modifier.graphicsLayer { scaleX = k; scaleY = k }) { icon() } }
@@ -600,14 +602,14 @@ private fun HeroStep(
                 content = content,
             )
         }
-        CircleButton(Icons.Back, onBack, Modifier.offset(16.dp, 52.dp + dy).enter(Enter.Fade, 50))
+        CircleButton(Icons.Back, onBack, Modifier.offset(16.dp, 52.dp + dy).enter(Enter.Fade, 50), iconSize = 20.dp, size = 40.dp)
     }
 }
 
 /** Why a new password can't be used yet, or null when it can. Shared with sign-up and Change Password. */
 fun passwordProblem(password: String, confirm: String): StringResource? = when {
     password.isEmpty() || confirm.isEmpty() -> Res.string.error_enter_confirm
-    password.length < 4 -> Res.string.error_password_short
+    password.length < 6 -> Res.string.error_password_short
     password != confirm -> Res.string.error_passwords_mismatch
     else -> null
 }
@@ -722,7 +724,11 @@ fun ForgotScreen() {
             }
         }
         Box(Modifier.fillMaxWidth().offset(y = (-8).dp).enter(Enter.Rise, 680), contentAlignment = Alignment.Center) {
-            TextLink(stringResource(Res.string.back_to_login), nav::back, leading = Icons.ArrowLeft)
+            // Signed in (Change Password -> "Forgot current password?"): go back to the account, not to a login page.
+            TextLink(
+                stringResource(if (store.session != null) Res.string.reset_back_signed_in else Res.string.back_to_login),
+                nav::back, leading = Icons.ArrowLeft,
+            )
         }
     }
 }
@@ -823,7 +829,8 @@ fun VerifyScreen() {
             stringResource(Res.string.verify), verify, Modifier.fillMaxWidth().enter(Enter.Rise, 660),
             trailing = Icons.ArrowRight, enabled = code.length == 6, loading = busy,
         )
-        if (store.demo) DemoHint(stringResource(Res.string.demo_otp_hint), Modifier.offset(y = (-8).dp))
+        // Offline demo: any code works (and says so). On a live server the code comes from Medget support.
+        DemoHint(stringResource(if (store.demo) Res.string.demo_otp_hint else Res.string.otp_staff_hint), Modifier.offset(y = (-8).dp))
         Box(Modifier.fillMaxWidth().height(44.dp).offset(y = (-8).dp).enter(Enter.Rise, 720), contentAlignment = Alignment.Center) {
             if (left > 0) {
                 val prefix = stringResource(Res.string.resend_in)
@@ -941,8 +948,10 @@ fun ResetScreen() {
                         Txt(stringResource(Res.string.password_updated_body), ui(15f, 500, Palette.Slate, 22f), align = TextAlign.Center)
                     })
                     Spacer(Modifier.height(8.dp))
+                    val signedIn = store.session != null
                     PrimaryButton(
-                        stringResource(Res.string.back_to_log_in), { nav.restart(LoginRoute) }, Modifier.fillMaxWidth(),
+                        stringResource(if (signedIn) Res.string.reset_back_signed_in else Res.string.back_to_log_in),
+                        { nav.restart(if (signedIn) MainRoute else LoginRoute) }, Modifier.fillMaxWidth(),
                         trailing = Icons.ArrowRight,
                     )
                 } else {

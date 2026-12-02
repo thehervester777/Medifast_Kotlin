@@ -140,4 +140,12 @@ class HttpApiTest {
         assertEquals(250, o.total)
         assertEquals(50, o.saved)
     }
+
+    @Test
+    fun liveSendsTheKeyAndReadsTheNewOne() = runTest {
+        val s = api { json("""{"key":"abc","maintenance":{"maintenance":true,"message":"Soon","until":9}}""") }.live("old")
+        assertEquals("abc", s.key)
+        assertTrue(s.maintenance.maintenance && s.maintenance.until == 9L)
+        assertEquals("old", requests.single().url.parameters["key"])
+    }
 }

@@ -23,7 +23,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.medget.ListKind
 import com.medget.LocalNav
 import com.medget.ProductListRoute
@@ -54,18 +53,19 @@ import com.medget.design.artSize
 import com.medget.design.card
 import com.medget.design.categoryArt
 import com.medget.design.display
-import com.medget.design.enter
 import com.medget.design.floating
 import com.medget.design.glass
 import com.medget.design.headerTop
 import com.medget.design.rememberDataIntro
-import com.medget.design.shadows
 import com.medget.design.tap
 import com.medget.design.ui
 import com.medget.resources.Res
 import com.medget.resources.categories
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
+import androidx.compose.ui.unit.dp
+import com.medget.design.enter
+import com.medget.design.shadows
 
 // The Categories tab: the category mosaic.
 // =============================================================================================
@@ -95,8 +95,8 @@ fun CategoriesTab() {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Bone(null, 248.dp, Modifier.weight(1f), radius = 24.dp)
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Bone(null, 118.dp, radius = 24.dp)
-                            Bone(null, 118.dp, radius = 24.dp)
+                            Bone(null, 118.dp, radius = 16.dp)
+                            Bone(null, 118.dp, radius = 16.dp)
                         }
                     }
                     Bone(null, 124.dp, radius = 24.dp)
@@ -219,7 +219,7 @@ private fun WideCategory(category: Category, delay: Int, period: Int, onClick: (
 @Composable
 private fun ArrowChip(modifier: Modifier = Modifier, onBlue: Boolean = false) {
     Box(
-        modifier.size(32.dp).then(
+        modifier.size(34.dp).then(
             if (onBlue) Modifier.background(Color.White.copy(alpha = 0.18f), CircleShape)
             else Modifier.glass(CircleShape),
         ),

@@ -79,19 +79,31 @@ class Resource<T>(
 /**
  * Loads [loader] for the given [keys]. Cached results (by [cacheKey]) appear immediately and are
  * refreshed quietly unless they are only seconds old; failures retry automatically when the
- * connection comes back; a change of [refreshKey] reloads quietly.
+ * connection comes back; a change of [refreshKey] reloads quietly. [alwaysFresh] reloads on every open
+ * even when the cached copy is recent, and [pollMs] reloads quietly on that interval while the screen is
+ * showing (orders and notifications, whose status moves on while you look at them).
  */
 @Composable
 fun <T> rememberResource(
     vararg keys: Any?,
     cacheKey: String? = null,
     refreshKey: Any? = null,
+    pollMs: Long = 0L,
+    alwaysFresh: Boolean = false,
     loader: suspend () -> T,
 ): Resource<T> {
     val store = LocalStore.current
     val scope = rememberCoroutineScope()
     val resource = remember(*keys) { Resource(scope, store.cache, cacheKey, loader) }
-    LaunchedEffect(resource) { if (!resource.fresh) resource.reload(quiet = true) }
+    LaunchedEffect(resource) { if (alwaysFresh || !resource.fresh) resource.reload(quiet = true) }
+    if (pollMs > 0) {
+        LaunchedEffect(resource) {
+            while (true) {
+                kotlinx.coroutines.delay(pollMs)
+                if (Connectivity.online.value) resource.reload(quiet = true)
+            }
+        }
+    }
     var firstRefresh by remember(resource) { mutableStateOf(true) }
     LaunchedEffect(resource, refreshKey) {
         if (firstRefresh) firstRefresh = false else resource.reload(quiet = true)

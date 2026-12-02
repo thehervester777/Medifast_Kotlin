@@ -37,13 +37,13 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import androidx.compose.ui.semantics.role
 
 /**
  * Drag the white thumb past 85% of the track to confirm; short of that it glides home. The label
@@ -72,7 +72,7 @@ fun SlideToConfirm(
         done = false
         animate(x, 0f, animationSpec = tween(420, easing = Ease.Smooth)) { v, _ -> x = v }
     }
-    val thumbPx = with(density) { 64.dp.toPx() }
+    val thumbPx = with(density) { 56.dp.toPx() }
     val labelFadePx = with(density) { 150.dp.toPx() }
     fun finish() {
         if (done || busy) return
@@ -85,15 +85,15 @@ fun SlideToConfirm(
         }
     }
     val drag = rememberDraggableState { d -> if (!done && !busy) x = (x + d).coerceIn(0f, maxX) }
-    val shape = RoundedCornerShape(34.dp)
+    val shape = RoundedCornerShape(32.dp)
     Box(
         modifier
             .fillMaxWidth()
-            .height(68.dp)
+            .height(64.dp)
             .shadows(shape, listOf(Elevation(16.dp, 30.dp, (-16).dp, Color(0xB31F4FE0))))
             .clip(shape)
             .background(Grad.Blue)
-            .onSizeChanged { maxX = it.width - with(density) { 68.dp.toPx() } }
+            .onSizeChanged { maxX = it.width - with(density) { 64.dp.toPx() } }
             .draggable(
                 state = drag,
                 orientation = Orientation.Horizontal,
@@ -121,7 +121,7 @@ fun SlideToConfirm(
         Box(
             Modifier
                 .offset { IntOffset((4.dp.toPx() + x).roundToInt(), 4.dp.roundToPx()) }
-                .size(60.dp)
+                .size(56.dp)
                 .background(Color.White, CircleShape),
             contentAlignment = Alignment.Center,
         ) {

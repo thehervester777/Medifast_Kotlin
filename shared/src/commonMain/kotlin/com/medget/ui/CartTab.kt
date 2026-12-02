@@ -36,7 +36,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.min
 import com.medget.LocalNav
@@ -74,139 +73,41 @@ import com.medget.design.Txt
 import com.medget.design.byHeight
 import com.medget.design.card
 import com.medget.design.display
-import com.medget.design.enter
 import com.medget.design.floating
 import com.medget.design.glass
 import com.medget.design.headerTop
 import com.medget.design.navBarBottom
-import com.medget.design.overline
-import com.medget.design.shadows
 import com.medget.design.spinning
 import com.medget.design.taka
 import com.medget.design.tap
 import com.medget.design.ui
 import com.medget.resources.Res
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.medget.resources.a11y_remove
 import com.medget.resources.add_more_for_offer
 import com.medget.resources.delivery_free
-import com.medget.resources.add_more_for_offer
 import com.medget.resources.order_discount
-import com.medget.resources.add_more_for_offer
-import com.medget.resources.delivery_free
-import com.medget.resources.add_more_for_offer
 import com.medget.resources.add_address
-import com.medget.resources.add_more_for_offer
-import com.medget.resources.delivery_free
-import com.medget.resources.add_more_for_offer
-import com.medget.resources.order_discount
-import com.medget.resources.add_more_for_offer
-import com.medget.resources.delivery_free
-import com.medget.resources.add_more_for_offer
 import com.medget.resources.calculated_at_checkout
-import com.medget.resources.add_more_for_offer
-import com.medget.resources.delivery_free
-import com.medget.resources.add_more_for_offer
-import com.medget.resources.order_discount
-import com.medget.resources.add_more_for_offer
-import com.medget.resources.delivery_free
-import com.medget.resources.add_more_for_offer
 import com.medget.resources.cart_empty_body
-import com.medget.resources.add_more_for_offer
-import com.medget.resources.delivery_free
-import com.medget.resources.add_more_for_offer
-import com.medget.resources.order_discount
-import com.medget.resources.add_more_for_offer
-import com.medget.resources.delivery_free
-import com.medget.resources.add_more_for_offer
 import com.medget.resources.cart_empty_title
-import com.medget.resources.add_more_for_offer
-import com.medget.resources.delivery_free
-import com.medget.resources.add_more_for_offer
-import com.medget.resources.order_discount
-import com.medget.resources.add_more_for_offer
-import com.medget.resources.delivery_free
-import com.medget.resources.add_more_for_offer
 import com.medget.resources.checkout
-import com.medget.resources.add_more_for_offer
-import com.medget.resources.delivery_free
-import com.medget.resources.add_more_for_offer
-import com.medget.resources.order_discount
-import com.medget.resources.add_more_for_offer
-import com.medget.resources.delivery_free
-import com.medget.resources.add_more_for_offer
 import com.medget.resources.deliver_to
-import com.medget.resources.add_more_for_offer
-import com.medget.resources.delivery_free
-import com.medget.resources.add_more_for_offer
-import com.medget.resources.order_discount
-import com.medget.resources.add_more_for_offer
-import com.medget.resources.delivery_free
-import com.medget.resources.add_more_for_offer
 import com.medget.resources.delivery_charge
-import com.medget.resources.add_more_for_offer
-import com.medget.resources.delivery_free
-import com.medget.resources.add_more_for_offer
-import com.medget.resources.order_discount
-import com.medget.resources.add_more_for_offer
-import com.medget.resources.delivery_free
-import com.medget.resources.add_more_for_offer
 import com.medget.resources.discount
-import com.medget.resources.add_more_for_offer
-import com.medget.resources.delivery_free
-import com.medget.resources.add_more_for_offer
-import com.medget.resources.order_discount
-import com.medget.resources.add_more_for_offer
-import com.medget.resources.delivery_free
-import com.medget.resources.add_more_for_offer
 import com.medget.resources.items_count
-import com.medget.resources.add_more_for_offer
-import com.medget.resources.delivery_free
-import com.medget.resources.add_more_for_offer
-import com.medget.resources.order_discount
-import com.medget.resources.add_more_for_offer
-import com.medget.resources.delivery_free
-import com.medget.resources.add_more_for_offer
 import com.medget.resources.my_bag
-import com.medget.resources.add_more_for_offer
-import com.medget.resources.delivery_free
-import com.medget.resources.add_more_for_offer
-import com.medget.resources.order_discount
-import com.medget.resources.add_more_for_offer
-import com.medget.resources.delivery_free
-import com.medget.resources.add_more_for_offer
 import com.medget.resources.start_shopping
-import com.medget.resources.add_more_for_offer
-import com.medget.resources.delivery_free
-import com.medget.resources.add_more_for_offer
-import com.medget.resources.order_discount
-import com.medget.resources.add_more_for_offer
-import com.medget.resources.delivery_free
-import com.medget.resources.add_more_for_offer
 import com.medget.resources.subtotal_mrp
-import com.medget.resources.add_more_for_offer
-import com.medget.resources.delivery_free
-import com.medget.resources.add_more_for_offer
-import com.medget.resources.order_discount
-import com.medget.resources.add_more_for_offer
-import com.medget.resources.delivery_free
-import com.medget.resources.add_more_for_offer
 import com.medget.resources.total_caps
-import com.medget.resources.add_more_for_offer
-import com.medget.resources.delivery_free
-import com.medget.resources.add_more_for_offer
-import com.medget.resources.order_discount
-import com.medget.resources.add_more_for_offer
-import com.medget.resources.delivery_free
-import com.medget.resources.add_more_for_offer
 import com.medget.resources.you_save
-import com.medget.resources.add_more_for_offer
-import com.medget.resources.delivery_free
-import com.medget.resources.add_more_for_offer
-import com.medget.resources.order_discount
-import com.medget.resources.add_more_for_offer
-import com.medget.resources.delivery_free
-import com.medget.resources.add_more_for_offer
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import androidx.compose.ui.unit.dp
+import com.medget.design.enter
+import com.medget.design.overline
+import com.medget.design.shadows
 
 // The bag: lines, delivery address, summary and the checkout bar.
 // =============================================================================================
@@ -233,8 +134,8 @@ fun CartTab() {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    CircleButton(Icons.Back, { store.showTab(store.cartFrom) })
-                    Txt(stringResource(Res.string.my_bag), display(28f, lineHeight = 34f, tracking = -0.03f), Modifier.weight(1f))
+                    CircleButton(Icons.Back, { store.showTab(store.cartFrom) }, iconSize = 20.dp, size = 40.dp)
+                    Txt(stringResource(Res.string.my_bag), display(30f, lineHeight = 36f, tracking = -0.03f), Modifier.weight(1f))
                     Box(
                         Modifier.height(32.dp).glass(RoundedCornerShape(16.dp)).padding(horizontal = 14.dp).enter(Enter.Rise, 100),
                         contentAlignment = Alignment.Center,
@@ -258,8 +159,9 @@ fun CartTab() {
         // Centred in the space between the title and the tab bar; scrolls on very short screens.
         AnimatedVisibility(empty, Modifier.fillMaxSize(), enter = fadeIn(tween(400)), exit = fadeOut(tween(200))) {
             FillOrScrollColumn(
-                Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(top = headerTop() + 56.dp, bottom = 40.dp + navBarBottom()),
+                // Starts below the title row, so this layer never sits over the back arrow and swallows its taps.
+                Modifier.fillMaxSize().padding(top = headerTop() + 56.dp),
+                contentPadding = PaddingValues(bottom = 40.dp + navBarBottom()),
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) { EmptyCart(Modifier) }
@@ -278,6 +180,7 @@ fun CartTab() {
 
 @Composable
 private fun CartLineCard(line: CartLine, modifier: Modifier) {
+    val removeLabel = stringResource(Res.string.a11y_remove)
     val store = LocalStore.current
     val nav = LocalNav.current
     val p = line.product
@@ -297,7 +200,8 @@ private fun CartLineCard(line: CartLine, modifier: Modifier) {
                     Txt(p.company, ui(12f, 600, Palette.Slate, 16f), Modifier.padding(top = 2.dp), maxLines = 1)
                 }
                 Box(
-                    Modifier.offset(x = 6.dp, y = (-6).dp).size(44.dp).tap(pressedScale = 0.88f, haptic = true) { store.remove(p.id) },
+                    Modifier.offset(x = 6.dp, y = (-6).dp).size(44.dp).tap(pressedScale = 0.88f, haptic = true) { store.remove(p.id) }
+                        .semantics { contentDescription = removeLabel },
                     contentAlignment = Alignment.Center,
                 ) {
                     Box(Modifier.size(34.dp).glass(CircleShape), contentAlignment = Alignment.Center) {
@@ -306,7 +210,11 @@ private fun CartLineCard(line: CartLine, modifier: Modifier) {
                 }
             }
             Row(verticalAlignment = Alignment.Bottom) {
-                Stepper(line.qty, { store.setQty(p, (line.qty - 1).coerceAtLeast(1)) }, { store.add(p) })
+                val limit = limitMessage(p)
+                Stepper(
+                    line.qty, { store.setQty(p, (line.qty - 1).coerceAtLeast(1)) },
+                    { if (line.qty >= p.maxOrder) store.say(limit) else store.add(p) }, canIncrease = line.qty < p.maxOrder,
+                )
                 Spacer(Modifier.weight(1f))
                 Column(horizontalAlignment = Alignment.End) {
                     RollingNumber(p.price * line.qty, display(17f, lineHeight = 22f), format = ::taka)
@@ -333,7 +241,7 @@ private fun DeliveryCard(modifier: Modifier) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        IconTile(Icons.Pin, size = 44.dp, radius = 14.dp, iconSize = 21.dp)
+        IconTile(Icons.Pin, size = 44.dp, radius = 12.dp, iconSize = 21.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Overline(stringResource(Res.string.deliver_to))
             if (address.isEmpty()) {
@@ -353,7 +261,7 @@ private fun CartSummary(modifier: Modifier) {
     val mrp = store.cartMrp
     val save = mrp - store.cartTotal + store.orderDiscount
     Column(modifier.fillMaxWidth().glass(RoundedCornerShape(24.dp)).padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 10.dp)) {
-        if (save > 0) TintChip(stringResource(Res.string.you_save, taka(save)), Icons.Tag, fontSize = 12.5f)
+        if (save > 0) TintChip(stringResource(Res.string.you_save, taka(save)), Icons.Tag, fontSize = 12.5f, modifier = Modifier.padding(bottom = 2.dp))
         Column(Modifier.padding(top = 8.dp)) {
             SummaryRow(stringResource(Res.string.subtotal_mrp), taka(mrp))
             SummaryRow(stringResource(Res.string.discount), "\u2212" + taka(mrp - store.cartTotal), Palette.RedDeep, 800)
@@ -370,7 +278,18 @@ private fun CartSummary(modifier: Modifier) {
             )
         }
         store.nextOffer?.let {
-            TintChip(stringResource(Res.string.add_more_for_offer, taka(it.needed), (if (it.percent % 1.0 == 0.0) it.percent.toInt().toString() else it.percent.toString()) + "%"), Icons.Tag, fontSize = 12.5f)
+            // The nudge (ui.md 2.5): a blue-tint row, 14 corner, 12 x 8 padding, a sparkle and 13/800 deep-blue text.
+            Row(
+                Modifier.padding(top = 4.dp, bottom = 4.dp).fillMaxWidth().background(Palette.BlueTint, RoundedCornerShape(14.dp)).padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(Icons.Sparkle, 16.dp, Palette.BlueDeep, 2f)
+                Txt(
+                    stringResource(Res.string.add_more_for_offer, taka(it.needed), (if (it.percent % 1.0 == 0.0) it.percent.toInt().toString() else it.percent.toString()) + "%"),
+                    ui(13f, 800, Palette.BlueDeep, 18f),
+                )
+            }
         }
     }
 }
@@ -379,8 +298,8 @@ private fun CartSummary(modifier: Modifier) {
 private fun CheckoutBar(total: Int, onCheckout: () -> Unit) {
     DeepPanel(
         Modifier.fillMaxWidth().height(76.dp),
-        radius = 30.dp,
-        shadow = listOf(Elevation(24.dp, 40.dp, (-20).dp, Color(0xD91F4FE0))),
+        radius = 28.dp,
+        shadow = Shadows.Hero,
         orbs = arrayOf(Orb(180.dp, right = (-40).dp, top = (-70).dp, fill = 0.10f, rim = 0.18f)),
         sweepAlpha = 0f,
     ) {
@@ -418,7 +337,7 @@ private fun EmptyCart(modifier: Modifier) {
         )
         PrimaryButton(
             stringResource(Res.string.start_shopping), { store.showTab(Tab.Home) }, Modifier.padding(top = 22.dp).width(220.dp),
-            trailing = Icons.ArrowRight, height = 52.dp, fontSize = 15f,
+            trailing = Icons.ArrowRight,
         )
     }
 }

@@ -3,8 +3,12 @@ package com.medget.data.api
 import com.medget.data.Brand
 import com.medget.data.Category
 import com.medget.data.ContactMessage
+import com.medget.data.Conversation
+import com.medget.data.Rewards
+import com.medget.data.WheelPrize
 import com.medget.data.GeoDivision
 import com.medget.data.HomeFeed
+import com.medget.data.LiveState
 import com.medget.data.MaintenanceStatus
 import com.medget.data.Notice
 import com.medget.data.Order
@@ -45,7 +49,28 @@ interface MedgetApi {
     suspend fun placeOrder(request: PlaceOrderRequest): Order
 
     /** What the bag will cost: offers and delivery charge applied. */
-    suspend fun quote(lines: List<PlaceOrderLine>): Quote
+    suspend fun quote(lines: List<PlaceOrderLine>, express: Boolean = false): Quote
+
+    /** Asks the distributor to cancel an order that has not shipped. Returns the updated order. */
+    suspend fun requestCancel(orderId: String, reason: String = ""): Order
+
+    /** The spin-and-win wheel: its minimum order and prizes. */
+    suspend fun rewards(): Rewards
+
+    /** Plays the spin earned by an order; the server picks the prize. */
+    suspend fun spin(orderId: String): WheelPrize
+
+    /** The pharmacy's conversations with support, most recently active first. */
+    suspend fun conversations(): List<Conversation>
+    suspend fun replyConversation(id: String, message: String): Conversation
+    /** Live chat: sends [message] to the open conversation (or starts one) and returns every conversation. */
+    suspend fun chat(message: String): List<Conversation>
+
+    /**
+     * Long poll: returns at once when [key] is out of date, otherwise waits (up to about 25 seconds) and returns
+     * as soon as something this pharmacy sees changes. Call it again with the key it returned.
+     */
+    suspend fun live(key: String): LiveState
 
     /** Whether the service is in maintenance. Always answers, even during maintenance. */
     suspend fun status(): MaintenanceStatus

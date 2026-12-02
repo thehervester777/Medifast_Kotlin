@@ -10,6 +10,18 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalUriHandler
+import com.medget.data.SupportInfo
+import com.medget.data.nowMillis
+import com.medget.design.ButtonTone
+import com.medget.design.SoftButton
+import kotlinx.coroutines.delay
+import com.medget.resources.maintenance_any_moment
+import com.medget.resources.maintenance_back_in
+import com.medget.resources.maintenance_call
+import com.medget.resources.maintenance_hm
+import com.medget.resources.maintenance_min
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -60,6 +72,12 @@ private fun MaintenanceScreen(status: MaintenanceStatus) {
     val store = LocalStore.current
     val scope = rememberCoroutineScope()
     var checking by remember { mutableStateOf(false) }
+    // The countdown ticks on its own; the helpline is public, so it loads even in maintenance.
+    var now by remember { mutableStateOf(nowMillis()) }
+    LaunchedEffect(Unit) { while (true) { delay(20_000); now = nowMillis() } }
+    var support by remember { mutableStateOf<SupportInfo?>(null) }
+    LaunchedEffect(Unit) { support = runCatching { store.api.support() }.getOrNull() }
+    val uri = LocalUriHandler.current
     Box(
         Modifier.fillMaxSize().background(Palette.Canvas)
             // Nothing underneath may be tapped.
@@ -85,10 +103,27 @@ private fun MaintenanceScreen(status: MaintenanceStatus) {
                 },
             )
             status.until?.let {
+                val left = ((it - now) / 60_000).toInt()
                 Txt(
                     stringResource(Res.string.maintenance_back_at, clock(it)),
                     ui(14f, 800, Palette.BlueDeep, 20f), Modifier.padding(horizontal = 24.dp), align = TextAlign.Center,
                 )
+                Txt(
+                    if (left <= 0) stringResource(Res.string.maintenance_any_moment)
+                    else stringResource(
+                        Res.string.maintenance_back_in,
+                        if (left >= 60) stringResource(Res.string.maintenance_hm, left / 60, left % 60) else stringResource(Res.string.maintenance_min, left),
+                    ),
+                    ui(13f, 600, Palette.Slate, 18f), Modifier.padding(top = 4.dp, start = 24.dp, end = 24.dp), align = TextAlign.Center,
+                )
+            }
+            support?.takeIf { it.helpline.isNotBlank() }?.let { s ->
+                Box(Modifier.padding(top = 16.dp)) {
+                    SoftButton(
+                        stringResource(Res.string.maintenance_call, s.helpline), { uri.openUri("tel:" + s.helpline.filter { c -> c.isDigit() || c == '+' }) },
+                        tone = ButtonTone.Glass, height = 44.dp, fontSize = 14f, horizontalPadding = 20.dp,
+                    )
+                }
             }
             Txt(
                 stringResource(Res.string.maintenance_auto), ui(12.5f, 600, Palette.Slate, 18f),

@@ -15,6 +15,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,7 +47,6 @@ import com.medget.design.ProductCardSkeleton
 import com.medget.design.ScreenSurface
 import com.medget.design.TopBar
 import com.medget.design.Txt
-import com.medget.design.enter
 import com.medget.design.headerTop
 import com.medget.design.navBarBottom
 import com.medget.design.ui
@@ -55,6 +60,7 @@ import com.medget.resources.new_products
 import com.medget.resources.products_count
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import com.medget.design.enter
 
 /**
  * Catalogue listing screen: shows products for one Category, one Brand,
@@ -168,7 +174,7 @@ fun ProductListScreen(route: ProductListRoute) {
                             item("count") {
                                 Txt(
                                     pluralStringResource(Res.plurals.products_count, products.size, products.size),
-                                    ui(13.5f, 700, Palette.Slate),
+                                    ui(13f, 600, Palette.Slate),
                                 )
                             }
                             val chunked = products.chunked(2)
@@ -195,12 +201,13 @@ fun ProductListScreen(route: ProductListRoute) {
                 }
             }
 
-            // Floating cart button
-            FloatingCartButton(
-                Modifier.align(Alignment.BottomEnd)
-                    .padding(end = 16.dp, bottom = 20.dp + navBarBottom())
-                    .zIndex(5f),
-            )
+            // Floating cart button: only when the bag has something, and out of the way while the filter sheet is open.
+            AnimatedVisibility(
+                visible = store.cart.isNotEmpty() && !filterOpen,
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 20.dp + navBarBottom()).zIndex(5f),
+                enter = fadeIn(tween(200)) + scaleIn(tween(260), initialScale = 0.7f),
+                exit = fadeOut(tween(150)) + scaleOut(tween(150), targetScale = 0.7f),
+            ) { FloatingCartButton() }
 
             // Filter bottom sheet
             FilterSheet(

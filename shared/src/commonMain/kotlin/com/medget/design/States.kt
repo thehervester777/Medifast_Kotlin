@@ -39,7 +39,6 @@ import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.medget.Connectivity
 import com.medget.data.api.ApiException
 import com.medget.resources.Res
@@ -52,6 +51,7 @@ import com.medget.resources.offline_banner
 import com.medget.resources.try_again
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
+import androidx.compose.ui.unit.dp
 
 // =============================================================================================
 // Skeletons
@@ -113,8 +113,8 @@ fun Bone(width: Dp?, height: Dp, modifier: Modifier = Modifier, radius: Dp = 8.d
 /** Placeholder with the shape of a product card. */
 @Composable
 fun ProductCardSkeleton(modifier: Modifier = Modifier) {
-    Column(modifier.card(RoundedCornerShape(24.dp)).padding(8.dp)) {
-        Bone(null, 132.dp, radius = 18.dp)
+    Column(modifier.card(RoundedCornerShape(16.dp)).padding(8.dp)) {
+        Bone(null, 132.dp, radius = 14.dp)
         Column(Modifier.padding(start = 6.dp, end = 6.dp, top = 12.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Bone(80.dp, 10.dp)
             Bone(null, 14.dp)
@@ -127,10 +127,10 @@ fun ProductCardSkeleton(modifier: Modifier = Modifier) {
 @Composable
 fun RowSkeleton(modifier: Modifier = Modifier, height: Dp = 104.dp) {
     Row(
-        modifier.fillMaxWidth().card(RoundedCornerShape(24.dp)).padding(10.dp),
+        modifier.fillMaxWidth().card(RoundedCornerShape(16.dp)).padding(10.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Bone(height - 20.dp, height - 20.dp, radius = 16.dp)
+        Bone(height - 20.dp, height - 20.dp, radius = 12.dp)
         Column(Modifier.weight(1f).padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Bone(90.dp, 10.dp)
             Bone(null, 14.dp)
@@ -206,8 +206,8 @@ fun OfflineBanner(modifier: Modifier = Modifier) {
     ) {
         Row(
             Modifier.padding(top = statusBarTop() + 6.dp).height(36.dp)
-                .shadows(RoundedCornerShape(18.dp), Shadows.Toast)
-                .background(Palette.Ink, RoundedCornerShape(18.dp))
+                .shadows(RoundedCornerShape(14.dp), Shadows.Toast)
+                .background(Palette.Ink, RoundedCornerShape(14.dp))
                 .padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),

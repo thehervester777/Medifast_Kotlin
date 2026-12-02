@@ -53,6 +53,7 @@ import com.medget.design.Elevation
 import com.medget.design.Hairline
 import com.medget.design.Icon
 import com.medget.design.Icons
+import com.medget.design.LocalScreen
 import com.medget.design.Palette
 import com.medget.design.Txt
 import com.medget.design.display
@@ -94,7 +95,7 @@ fun BoxScope.Sheet(
     BackPress(visible, onDismiss)
     AnimatedVisibility(visible, Modifier.matchParentSize(), enter = fadeIn(tween(300)), exit = fadeOut(tween(260))) {
         Box(
-            Modifier.fillMaxSize().background(Color(0x610A1033))
+            Modifier.fillMaxSize().background(Color(0x660A1033))
                 .clickable(remember { MutableInteractionSource() }, null, onClick = onDismiss),
         )
     }
@@ -107,14 +108,14 @@ fun BoxScope.Sheet(
         val drag = remember { Animatable(0f) }
         val scope = rememberCoroutineScope()
         val dragState = rememberDraggableState { delta -> scope.launch { drag.snapTo((drag.value + delta).coerceAtLeast(0f)) } }
-        val shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)
+        val shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
         Column(
             Modifier
                 .fillMaxWidth()
-                .heightIn(max = 660.dp)
+                .heightIn(max = LocalScreen.current.height * 0.88f)
                 .graphicsLayer { translationY = drag.value }
-                .shadows(shape, listOf(Elevation((-24).dp, 48.dp, (-24).dp, Color(0x8006156A))))
-                .background(Color.White.copy(alpha = 0.98f), shape)
+                .shadows(shape, listOf(Elevation((-18).dp, 40.dp, (-24).dp, Color(0x8C06156A))))
+                .background(Palette.Canvas, shape)
                 .border(1.dp, Color.White, shape)
                 .clickable(remember { MutableInteractionSource() }, null) {}
                 .padding(top = 10.dp),
@@ -137,11 +138,11 @@ fun BoxScope.Sheet(
                         .background(Color(0x290A1033), RoundedCornerShape(3.dp)),
                 )
                 Row(
-                    Modifier.fillMaxWidth().padding(start = 20.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
+                    Modifier.fillMaxWidth().padding(start = 20.dp, end = 14.dp, top = 18.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Txt(title, display(19f, lineHeight = 26f))
+                        Txt(title, display(22f, lineHeight = 28f, tracking = -0.02f))
                         if (subtitle != null) Txt(subtitle, ui(13f, 600, Palette.Slate, 18f))
                     }
                     trailing()

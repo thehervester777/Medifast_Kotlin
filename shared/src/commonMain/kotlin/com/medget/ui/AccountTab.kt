@@ -29,6 +29,7 @@ import com.medget.design.Ease
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.medget.ChangePasswordRoute
+import com.medget.ChatRoute
 import com.medget.ContactRoute
 import com.medget.ListKind
 import com.medget.LocalNav
@@ -59,11 +60,12 @@ import com.medget.design.SoftButton
 import com.medget.design.Txt
 import com.medget.design.card
 import com.medget.design.display
-import com.medget.design.enter
 import com.medget.design.headerTop
 import com.medget.design.tap
 import com.medget.design.ui
 import com.medget.resources.Res
+import com.medget.resources.chat_sub
+import com.medget.resources.chat_title
 import com.medget.resources.account
 import com.medget.resources.active_orders
 import com.medget.resources.change_password
@@ -86,6 +88,7 @@ import com.medget.resources.see_my_orders
 import com.medget.resources.shopping
 import com.medget.resources.support
 import org.jetbrains.compose.resources.stringResource
+import com.medget.design.enter
 
 /**
  * The Account tab: the shop, a summary of its orders, then everything that used to live in the side
@@ -138,6 +141,7 @@ fun AccountTab() {
             }
             Group(Modifier.padding(top = 10.dp).enter(Enter.Rise, 330), stringResource(Res.string.support)) {
                 Row(Icons.Headset, stringResource(Res.string.contact_us), stringResource(Res.string.contact_sub)) { nav.go(ContactRoute) }
+                Row(Icons.Chat, stringResource(Res.string.chat_title), stringResource(Res.string.chat_sub), divider = true) { nav.go(ChatRoute) }
                 Row(Icons.PlusSquare, stringResource(Res.string.request_product), stringResource(Res.string.request_sub), divider = true) {
                     nav.go(RequestRoute)
                 }

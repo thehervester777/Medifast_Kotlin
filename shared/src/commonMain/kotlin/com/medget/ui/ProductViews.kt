@@ -41,8 +41,15 @@ import com.medget.design.taka
 import com.medget.design.tap
 import com.medget.design.ui
 import com.medget.resources.Res
+import com.medget.resources.limit_max
+import com.medget.resources.limit_stock
 import com.medget.resources.out_of_stock
 import org.jetbrains.compose.resources.stringResource
+
+/** Why the plus button stopped: the stock on hand, or the most that can be ordered at once. */
+@Composable
+fun limitMessage(product: Product): String =
+    if (product.units != null) stringResource(Res.string.limit_stock, product.maxOrder) else stringResource(Res.string.limit_max, product.maxOrder)
 
 /** Vertical product card used in shelves, grids and the similar-products rail. */
 @Composable
@@ -50,6 +57,7 @@ fun ProductCard(product: Product, origin: String, modifier: Modifier = Modifier)
     val store = LocalStore.current
     val nav = LocalNav.current
     val qty = store.qty(product.id)
+    val limit = limitMessage(product)
     val shape = RoundedCornerShape(24.dp)
     // In the bag, the shot rises and shrinks a little so the stepper never covers it.
     val inBag = qty > 0 && product.inStock
@@ -80,10 +88,11 @@ fun ProductCard(product: Product, origin: String, modifier: Modifier = Modifier)
                 AddOrStepper(
                     qty,
                     onAdd = { store.add(product) },
-                    onInc = { store.add(product) },
+                    onInc = { if (qty >= product.maxOrder) store.say(limit) else store.add(product) },
                     onDec = { store.setQty(product, qty - 1) },
                     modifier = Modifier.align(Alignment.BottomEnd).padding(4.dp).fillMaxWidth(),
                     stepperWidth = 108.dp,
+                    canIncrease = qty < product.maxOrder,
                 )
             } else {
                 OutOfStockPill(Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp))
@@ -104,6 +113,7 @@ fun ProductListCard(product: Product, origin: String, modifier: Modifier = Modif
     val store = LocalStore.current
     val nav = LocalNav.current
     val qty = store.qty(product.id)
+    val limit = limitMessage(product)
     // The row is as tall as its text needs (larger system fonts), and never shorter than the photo.
     Row(
         modifier
@@ -138,13 +148,14 @@ fun ProductListCard(product: Product, origin: String, modifier: Modifier = Modif
                     AddOrStepper(
                         qty,
                         onAdd = { store.add(product) },
-                        onInc = { store.add(product) },
+                        onInc = { if (qty >= product.maxOrder) store.say(limit) else store.add(product) },
                         onDec = { store.setQty(product, qty - 1) },
                         modifier = Modifier.offset(x = 4.dp, y = 4.dp),
                         stepperWidth = 112.dp,
+                        canIncrease = qty < product.maxOrder,
                     )
                 } else {
-                    TintChip(stringResource(Res.string.out_of_stock), Icons.Ban, height = 32.dp)
+                    TintChip(stringResource(Res.string.out_of_stock), Icons.Ban, height = 32.dp, fontSize = 12f)
                 }
             }
         }

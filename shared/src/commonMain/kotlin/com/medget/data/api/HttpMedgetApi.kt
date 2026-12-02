@@ -3,8 +3,12 @@ package com.medget.data.api
 import com.medget.data.Brand
 import com.medget.data.Category
 import com.medget.data.ContactMessage
+import com.medget.data.Conversation
+import com.medget.data.Rewards
+import com.medget.data.WheelPrize
 import com.medget.data.GeoDivision
 import com.medget.data.HomeFeed
+import com.medget.data.LiveState
 import com.medget.data.MaintenanceStatus
 import com.medget.data.Notice
 import com.medget.data.Order
@@ -26,6 +30,7 @@ import io.ktor.client.plugins.HttpRequestRetry
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
+import io.ktor.client.plugins.timeout
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
@@ -37,12 +42,12 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
-import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import io.ktor.http.contentType
 
 val ApiJson = Json {
     ignoreUnknownKeys = true
@@ -88,7 +93,13 @@ class HttpMedgetApi(
     private class ErrorBody(val message: String? = null, val until: Long? = null)
 
     @Serializable
-    private class QuoteBody(val lines: List<PlaceOrderLine>)
+    private class QuoteBody(val lines: List<PlaceOrderLine>, val delivery: String = "standard")
+
+    @Serializable
+    private class ReasonBody(val reason: String = "")
+
+    @Serializable
+    private class ReplyBody(val message: String)
 
     @Serializable
     private class LoginBody(val phone: String, val password: String)
@@ -191,9 +202,33 @@ class HttpMedgetApi(
 
     override suspend fun placeOrder(request: PlaceOrderRequest): Order = send { post("orders") { setBody(request) } }.body()
 
-    override suspend fun quote(lines: List<PlaceOrderLine>): Quote = send { post("orders/quote") { setBody(QuoteBody(lines)) } }.body()
+    override suspend fun quote(lines: List<PlaceOrderLine>, express: Boolean): Quote =
+        send { post("orders/quote") { setBody(QuoteBody(lines, if (express) "express" else "standard")) } }.body()
+
+    override suspend fun requestCancel(orderId: String, reason: String): Order =
+        send { post("orders/$orderId/cancel-request") { setBody(ReasonBody(reason)) } }.body()
+
+    override suspend fun rewards(): Rewards = send { get("rewards") }.body()
+
+    override suspend fun spin(orderId: String): WheelPrize = send { post("orders/$orderId/spin") }.body()
+
+    override suspend fun conversations(): List<Conversation> = send { get("support/tickets") }.body()
+
+    override suspend fun replyConversation(id: String, message: String): Conversation =
+        send { post("support/tickets/$id/reply") { setBody(ReplyBody(message)) } }.body()
+
+    override suspend fun chat(message: String): List<Conversation> =
+        send { post("support/chat") { setBody(ReplyBody(message)) } }.body()
 
     override suspend fun status(): MaintenanceStatus = send { get("status") }.body()
+
+    override suspend fun live(key: String): LiveState = send {
+        get("live") {
+            parameter("key", key)
+            // The server holds the request for up to ~22 s, longer than the usual 20 s limit.
+            timeout { requestTimeoutMillis = 40_000 }
+        }
+    }.body()
 
     override suspend fun locations(): List<GeoDivision> = send { get("locations") }.body()
 

@@ -56,7 +56,6 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import com.medget.ContactRoute
 import com.medget.LocalNav
@@ -103,16 +102,25 @@ import com.medget.design.blinking
 import com.medget.design.breathing
 import com.medget.design.card
 import com.medget.design.display
-import com.medget.design.enter
 import com.medget.design.glass
 import com.medget.design.headerTop
 import com.medget.design.navBarBottom
 import com.medget.design.overline
-import com.medget.design.shadows
 import com.medget.design.taka
 import com.medget.design.tap
 import com.medget.design.ui
+import com.medget.design.ErrorLine
+import com.medget.design.errorMessage
 import com.medget.resources.Res
+import com.medget.resources.cancel_order
+import com.medget.resources.cancel_order_confirm
+import com.medget.resources.cancel_requested
+import com.medget.resources.delivery_express
+import com.medget.resources.delivery_standard
+import com.medget.resources.notif_order_title
+import com.medget.resources.delivery_option
+import com.medget.resources.prize_won
+import com.medget.resources.spin_win
 import com.medget.resources.active_order
 import com.medget.resources.and_more
 import com.medget.resources.cash_on_delivery
@@ -164,6 +172,9 @@ import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.random.Random
+import androidx.compose.ui.unit.dp
+import com.medget.design.enter
+import com.medget.design.shadows
 
 // =============================================================================================
 // Confetti
@@ -252,10 +263,18 @@ fun OrderSuccessScreen(orderId: String) {
     SystemBarIcons(light = false)
     val nav = LocalNav.current
     val store = LocalStore.current
-    val orderResource = rememberResource("order_success", orderId, cacheKey = store.orderCacheKey(orderId)) {
+    val orderResource = rememberResource("order_success", orderId, cacheKey = store.orderCacheKey(orderId), refreshKey = store.dataVersion, pollMs = 8_000, alwaysFresh = true) {
         store.api.order(orderId)
     }
     val order = orderResource.value
+    var spinFor by remember { mutableStateOf<String?>(null) }
+    // An order big enough to earn a spin opens the prize wheel a moment after the confirmation.
+    LaunchedEffect(order?.canSpin) {
+        if (order?.canSpin == true) {
+            kotlinx.coroutines.delay(1800)
+            if (spinFor == null) spinFor = orderId
+        }
+    }
     BackPress(true) { nav.tab(Tab.Home) }
     val dy = headerTop() - 52.dp
 
@@ -269,15 +288,15 @@ fun OrderSuccessScreen(orderId: String) {
         // Buttons rest at the bottom when everything fits and scroll with the summary when it doesn't.
         FillOrScrollColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 28.dp + navBarBottom())) {
             val k = if (LocalScreen.current.short) 0.78f else 1f
-            Box(Modifier.fillMaxWidth().padding(top = (52.dp + dy) * k).height(216.dp * k), contentAlignment = Alignment.Center) {
-                Box(Modifier.size(204.dp * k).breathing(3600, 900).glass(CircleShape))
-                Box(Modifier.size(158.dp * k).breathing(3600, 1100).glass(CircleShape))
+            Box(Modifier.fillMaxWidth().padding(top = (40.dp + dy) * k).height(244.dp * k), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(236.dp * k).breathing(3600, 900).glass(CircleShape))
+                Box(Modifier.size(184.dp * k).breathing(3600, 1100).glass(CircleShape))
                 Box(
-                    Modifier.size(106.dp * k).enter(Enter.Pop, 250, 700)
+                    Modifier.size(120.dp * k).enter(Enter.Pop, 250, 700)
                         .shadows(CircleShape, listOf(Elevation(22.dp, 40.dp, (-16).dp, Color(0xD91F4FE0))))
                         .background(Grad.Blue, CircleShape),
                     contentAlignment = Alignment.Center,
-                ) { DrawnCheck(56.dp * k, delayMs = 750) }
+                ) { DrawnCheck(62.dp * k, delayMs = 750) }
             }
             Column(
                 Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp),
@@ -295,7 +314,7 @@ fun OrderSuccessScreen(orderId: String) {
                     Column(Modifier.fillMaxWidth().enter(Enter.Rise, 1000).glass(RoundedCornerShape(24.dp)).padding(horizontal = 16.dp, vertical = 4.dp)) {
                         SuccessRow(Icons.Receipt, stringResource(Res.string.order_number), order.number)
                         Hairline()
-                        val count = order.lines.sumOf { it.qty }
+                        val count = order.lines.size
                         SuccessRow(
                             Icons.Cash, stringResource(Res.string.order_total),
                             taka(order.total) + " · " + pluralStringResource(Res.plurals.items_count, count, count),
@@ -316,11 +335,15 @@ fun OrderSuccessScreen(orderId: String) {
                 Modifier.fillMaxWidth().padding(horizontal = 20.dp).enter(Enter.Rise, 1100),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                if (order?.canSpin == true) {
+                    PrimaryButton(stringResource(Res.string.spin_win), { spinFor = orderId }, Modifier.fillMaxWidth(), leading = Icons.Sparkle)
+                }
                 PrimaryButton(stringResource(Res.string.continue_shopping), { nav.tab(Tab.Home) }, Modifier.fillMaxWidth(), trailing = Icons.ArrowRight)
-                SoftButton(stringResource(Res.string.view_my_orders), { nav.replace(OrdersRoute) }, Modifier.fillMaxWidth(), leading = Icons.Receipt)
+                SoftButton(stringResource(Res.string.view_my_orders), { nav.replace(OrdersRoute) }, Modifier.fillMaxWidth(), leading = Icons.Receipt, height = 52.dp)
             }
         }
         ConfettiBurst(Modifier.fillMaxSize())
+        SpinSheet(spinFor) { spinFor = null }
     }
 }
 
@@ -380,7 +403,7 @@ fun OrdersScreen(asTab: Boolean = false) {
     val nav = LocalNav.current
     val store = LocalStore.current
     var tab by rememberSaveable { mutableIntStateOf(0) }
-    val ordersResource = rememberResource("orders", cacheKey = "orders", refreshKey = store.dataVersion) {
+    val ordersResource = rememberResource("orders", cacheKey = "orders", refreshKey = store.dataVersion, pollMs = 8_000, alwaysFresh = true) {
         store.api.orders()
     }
     val allOrders = ordersResource.value.orEmpty()
@@ -490,7 +513,7 @@ private fun StatusChip(order: Order, onBlue: Boolean) {
     Row(
         Modifier.height(if (onBlue) 28.dp else 24.dp)
             .then(if (onBlue) Modifier.shadows(RoundedCornerShape(14.dp), listOf(Elevation(8.dp, 18.dp, (-10).dp, Color(0x99061250)))) else Modifier)
-            .background(bg, RoundedCornerShape(14.dp)).padding(start = if (onBlue) 10.dp else 8.dp, end = if (onBlue) 12.dp else 10.dp),
+            .background(bg, RoundedCornerShape(if (onBlue) 14.dp else 12.dp)).padding(start = if (onBlue) 10.dp else 8.dp, end = if (onBlue) 12.dp else 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(if (onBlue) 7.dp else 5.dp),
     ) {
@@ -540,7 +563,7 @@ private fun ActiveOrderCard(order: Order, modifier: Modifier) {
             ) {
                 ThumbStack(order, 44.dp, (-12).dp, Color(0xFF2752EC))
                 Column(Modifier.weight(1f)) {
-                    val count = order.lines.sumOf { it.qty }
+                    val count = order.lines.size
                     Txt(pluralStringResource(Res.plurals.items_count, count, count), ui(13f, 700, Color.White, 18f))
                     Txt(order.lines.joinToString(", ") { it.name }, ui(12f, 600, Color.White, 16f), maxLines = 1)
                 }
@@ -641,7 +664,12 @@ private fun PastOrderCard(order: Order, onReorder: (Order) -> Unit, modifier: Mo
             ThumbStack(order, 52.dp, (-16).dp, Color.White)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 StatusChip(order, onBlue = false)
-                Txt("${order.number} · ${dayLabel(order.placedAt)}", ui(13f, 600, Palette.Slate, 18f), maxLines = 1)
+                Txt(order.number, ui(13f, 800, Palette.Ink, 18f), maxLines = 1)
+                val items = order.lines.size
+                Txt(
+                    stringResource(Res.string.placed_on, dayLabel(order.placedAt)) + " · " + pluralStringResource(Res.plurals.items_count, items, items),
+                    ui(13f, 600, Palette.Slate, 18f),
+                )
             }
             Txt(taka(order.total), display(17f, lineHeight = 22f), Modifier.align(Alignment.Top))
         }
@@ -669,13 +697,18 @@ fun OrderDetailsScreen(orderId: String) {
     SystemBarIcons(light = false)
     val nav = LocalNav.current
     val store = LocalStore.current
-    val orderResource = rememberResource("order_details", orderId, cacheKey = store.orderCacheKey(orderId), refreshKey = store.dataVersion) {
+    val orderResource = rememberResource("order_details", orderId, cacheKey = store.orderCacheKey(orderId), refreshKey = store.dataVersion, pollMs = 8_000, alwaysFresh = true) {
         store.api.order(orderId)
     }
     val order = orderResource.value
     var toast by remember { mutableStateOf<String?>(null) }
     val reorder = rememberReorder { toast = it }
     val title = stringResource(Res.string.order_details)
+    var spinFor by remember { mutableStateOf<String?>(null) }
+    var confirmCancel by remember { mutableStateOf(false) }
+    var cancelBusy by remember { mutableStateOf(false) }
+    var cancelError by remember { mutableStateOf<Throwable?>(null) }
+    val scope = rememberCoroutineScope()
 
     ScreenSurface {
         if (order == null) {
@@ -717,8 +750,8 @@ fun OrderDetailsScreen(orderId: String) {
                     Column(Modifier.padding(18.dp)) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Txt(
-                                stringResource(Res.string.order_status) + " · " + order.number,
-                                overline(Color.White).copy(letterSpacing = 0.12f.em), Modifier.weight(1f), maxLines = 1,
+                                stringResource(Res.string.order_status),
+                                overline(Color.White).copy(letterSpacing = 0.14f.em), Modifier.weight(1f), maxLines = 1,
                             )
                             StatusChip(order, onBlue = true)
                         }
@@ -726,9 +759,17 @@ fun OrderDetailsScreen(orderId: String) {
                             stringResource(Res.string.placed_on, dayLabel(order.placedAt)) + " · " + clockTime(order.placedAt),
                             display(22f, color = Color.White, lineHeight = 28f), Modifier.padding(top = 10.dp),
                         )
-                        Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Txt(stringResource(Res.string.notif_order_title, order.number), ui(14f, 800, Color.White, 20f), Modifier.padding(top = 2.dp))
+                        Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Icon(Icons.Pin, 15.dp, Color.White, 2f)
                             Txt(order.deliverTo, ui(13f, 600, Color.White, 18f))
+                        }
+                        Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Icon(Icons.Truck, 15.dp, Color.White, 2f)
+                            Txt(
+                                stringResource(if (order.express) Res.string.delivery_express else Res.string.delivery_standard) + " · " + paymentLabel(order.payment),
+                                ui(13f, 600, Color.White, 18f),
+                            )
                         }
                         if (order.status == OrderStatus.Cancelled) {
                             Row(Modifier.padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -745,7 +786,7 @@ fun OrderDetailsScreen(orderId: String) {
                 Column(Modifier.fillMaxWidth().enter(Enter.Rise, 200).card(RoundedCornerShape(24.dp)).padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 6.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Txt(stringResource(Res.string.items), display(17f, lineHeight = 24f), Modifier.weight(1f))
-                        val count = order.lines.sumOf { it.qty }
+                        val count = order.lines.size
                         Box(Modifier.height(24.dp).background(Palette.BlueTint, RoundedCornerShape(12.dp)).padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
                             Txt(pluralStringResource(Res.plurals.items_count, count, count), ui(12f, 800, Palette.BlueDeep))
                         }
@@ -768,6 +809,7 @@ fun OrderDetailsScreen(orderId: String) {
                     SummaryRow(stringResource(Res.string.subtotal_mrp), taka(order.mrpTotal))
                     SummaryRow(stringResource(Res.string.discount), "\u2212" + taka(order.mrpTotal - order.linesTotal), Palette.RedDeep, 800)
                     if (order.discount > 0) SummaryRow(stringResource(Res.string.order_discount), "\u2212" + taka(order.discount), Palette.RedDeep, 800)
+                    if (order.express) SummaryRow(stringResource(Res.string.delivery_option), stringResource(Res.string.delivery_express))
                     if (order.deliveryCharge > 0) SummaryRow(stringResource(Res.string.delivery_charge), taka(order.deliveryCharge))
                     SummaryRow(stringResource(Res.string.payment), paymentLabel(order.payment))
                     Hairline(Modifier.padding(top = 6.dp), Color(0x140A1033))
@@ -777,17 +819,79 @@ fun OrderDetailsScreen(orderId: String) {
                     }
                 }
             }
+            order.prize?.let { prize ->
+                item("prize") {
+                    Row(
+                        Modifier.fillMaxWidth().enter(Enter.Rise, 300).glass(RoundedCornerShape(24.dp)).padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        IconTile(Icons.Sparkle)
+                        Txt(stringResource(Res.string.prize_won, prize), ui(14.5f, 800, Palette.Ink, 20f), Modifier.weight(1f))
+                    }
+                }
+            }
+            if (order.canSpin) {
+                item("spin") {
+                    PrimaryButton(
+                        stringResource(Res.string.spin_win), { spinFor = order.id }, Modifier.fillMaxWidth().enter(Enter.Rise, 310),
+                        leading = Icons.Sparkle,
+                    )
+                }
+            }
+            if (order.cancelRequest == "requested") {
+                item("cancelNote") {
+                    Row(
+                        Modifier.fillMaxWidth().enter(Enter.Rise, 320).glass(RoundedCornerShape(24.dp)).padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        IconTile(Icons.Clock)
+                        Txt(stringResource(Res.string.cancel_requested), ui(14f, 700, Palette.Body, 19f), Modifier.weight(1f))
+                    }
+                }
+            } else if (order.canCancel) {
+                item("cancel") {
+                    Column(Modifier.fillMaxWidth().enter(Enter.Rise, 320), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        cancelError?.let { ErrorLine(errorMessage(it)) }
+                        SoftButton(
+                            stringResource(if (confirmCancel) Res.string.cancel_order_confirm else Res.string.cancel_order),
+                            {
+                                if (!confirmCancel) {
+                                    confirmCancel = true
+                                } else if (!cancelBusy) {
+                                    cancelBusy = true
+                                    cancelError = null
+                                    scope.launch {
+                                        try {
+                                            val updated = store.api.requestCancel(order.id)
+                                            orderResource.update { updated }
+                                            store.refreshData()
+                                        } catch (e: kotlinx.coroutines.CancellationException) {
+                                            throw e
+                                        } catch (e: Throwable) {
+                                            cancelError = e
+                                        } finally {
+                                            cancelBusy = false
+                                            confirmCancel = false
+                                        }
+                                    }
+                                }
+                            },
+                            Modifier.fillMaxWidth(), tone = ButtonTone.Danger, leading = Icons.Ban, height = 52.dp,
+                        )
+                    }
+                }
+            }
             if (!order.status.isActive) {
                 item("reorder") {
                     PrimaryButton(
                         stringResource(Res.string.reorder), { reorder(order) }, Modifier.fillMaxWidth().enter(Enter.Rise, 320),
-                        leading = Icons.Reorder, height = 52.dp, fontSize = 15f,
+                        leading = Icons.Reorder,
                     )
                 }
             }
             item("help") {
                 Row(
-                    Modifier.fillMaxWidth().enter(Enter.Rise, 340).glass(RoundedCornerShape(22.dp))
+                    Modifier.fillMaxWidth().enter(Enter.Rise, 340).glass(RoundedCornerShape(24.dp))
                         .padding(start = 14.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -802,5 +906,6 @@ fun OrderDetailsScreen(orderId: String) {
             }
         }
         Toast(toast, { toast = null }, Modifier.align(Alignment.BottomCenter).padding(bottom = 32.dp + navBarBottom()))
+        SpinSheet(spinFor) { spinFor = null }
     }
 }

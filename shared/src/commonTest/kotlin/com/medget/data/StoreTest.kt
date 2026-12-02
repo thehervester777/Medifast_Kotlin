@@ -50,7 +50,7 @@ class StoreTest {
         store.add(backend.api.product("hpc"), 2)
 
         val order = store.placeOrder(PaymentMethod.CashOnDelivery)
-        assertEquals(1304, order.total)
+        assertEquals(1304 + 60, order.total)
         assertEquals("kodomtoli", order.deliverTo)
         assertTrue(store.cart.isEmpty())
     }

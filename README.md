@@ -78,7 +78,8 @@ With no `API_BASE_URL` the app runs on an offline demo backend that keeps its da
   with order history). Tapping the demo note on the log-in screen fills these in.
 - The older seeded account **01919795774** accepts any password of 4+ characters, or register a
   new pharmacy.
-- Any 6-digit code passes phone verification.
+- Any 6-digit code passes phone verification (demo only; a live server checks a real code that
+  staff read out from the customer's page in the admin panel).
 - Placed orders move through their statuses over about an hour and raise notifications.
 - Catalogue, prices and contact details are placeholders (`SampleData.kt`).
 
@@ -91,8 +92,11 @@ data, so the app and the panel share pharmacies, catalogue, orders and support m
 2. Build the app against it: `./scripts/release.ps1 -Connect` (phone on the same Wi-Fi as the
    computer; allow port 3000 through Windows Firewall) → `dist/Medget-connected.apk`.
    For the Android emulator use `./scripts/release.ps1 -ApiUrl http://10.0.2.2:3000/api/v1/`.
-3. Sign in with **01700000000 / demo1234**. Orders placed in the app appear in the panel's Orders
-   (Pending); moving them to Accepted / In Process / In-Transit / Delivered updates the app's tracker.
+3. Create a pharmacy account in the app (or add one in the panel under Customers; it then sets its
+   password with *Forgot password*). The panel starts with no sample data. Orders placed in the app
+   appear in the panel's Orders (Pending); moving them to Accepted / In Process / In-Transit /
+   Delivered updates the app's tracker within a second. Cancel requests, spin & win, delivery speed,
+   referral codes and the support chat are all linked the same way.
 
 ## Run on Android
 

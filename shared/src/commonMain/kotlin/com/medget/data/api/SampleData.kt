@@ -37,8 +37,26 @@ internal object SampleData {
         Brand("osl-pharma", "OSL Pharma", "O", 0xFFEAF0FF, 0xFF1F4FE0),
     )
 
+    /** Every company in the catalogue, most products first, with a rotating tint (the Companies tab and the brand filter). */
+    fun brandsOf(products: List<Product>): List<Brand> {
+        val tints = listOf(
+            0xFFEAF0FF to 0xFF1F4FE0, 0xFFFFEEF1 to 0xFFC81C34, 0xFFE8EDFB to 0xFF0F2A94, 0xFFE3F4EC to 0xFF157347, 0xFFFFF3DD to 0xFF9A5B00,
+        )
+        return products.groupBy { it.company }.entries
+            .sortedWith(compareByDescending<Map.Entry<String, List<Product>>> { it.value.size }.thenBy { it.key })
+            .mapIndexed { i, (name, _) ->
+                val (tint, ink) = tints[i % tints.size]
+                Brand(name.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-'), name, name.first().uppercaseChar().toString(), tint, ink)
+            }
+    }
+
     /** (product, days since it was added) */
     private val catalogue: List<Pair<Product, Int>> = listOf(
+        Product(
+            "fexo", "Fexo 120mg", "Square Pharmaceuticals Ltd.", 258, 300, "medicine",
+            packSize = "Box of 3 × 10 tablets", genericName = "Fexofenadine",
+            description = "Antihistamine tablet for allergy symptoms. Use as directed by a physician.",
+        ) to 14,
         Product(
             "stonil", "Stonil 325mg", "Gk pharma", 1625, 1800, "medicine",
             packSize = "Box of 10 × 10 tablets",
@@ -159,7 +177,7 @@ internal object SampleData {
     fun products(now: Long): List<Product> = catalogue.map { (p, days) -> p.copy(addedAt = now - days * DAY) }
 
     val banners = listOf(
-        Banner("mega", "MEGA BIG SELL OFFER", 14, "fexo", categoryId = "medicine"),
+        Banner("mega", "MEGA BIG SELL OFFER", 14, "fexo", productId = "fexo"),
         Banner("discount", "GOOD DISCOUNT", 56, "moov", collection = Collection.GoodDiscount),
         Banner("injectables", "INJECTABLES", 13, "hpc", categoryId = "injectables"),
     )
@@ -224,18 +242,18 @@ internal object SampleData {
         ),
     )
 
-    /** Contact details are placeholders until the distributor supplies theirs. */
+    /** Demo contact details; a connected build shows the distributor's own (set in the admin panel). */
     val support = SupportInfo(
         helpline = "+8801952677396",
         phone = "+8801952677396",
-        email = "support@example.com",
-        office = "Office address, Dhaka",
-        mapUrl = "https://maps.google.com/?q=Dhaka",
+        email = "hello@medget.app",
+        office = "Medget demo office, Dhanmondi, Dhaka 1209",
+        mapUrl = "https://maps.google.com/?q=Dhanmondi+Dhaka",
         social = listOf(
-            SocialLink("facebook", "Facebook", "https://facebook.com/"),
-            SocialLink("youtube", "YouTube", "https://youtube.com/"),
+            SocialLink("facebook", "Facebook", "https://facebook.com/medget"),
+            SocialLink("youtube", "YouTube", "https://youtube.com/@medget"),
             SocialLink("whatsapp", "WhatsApp", "https://wa.me/8801952677396"),
-            SocialLink("linkedin", "LinkedIn", "https://linkedin.com/"),
+            SocialLink("linkedin", "LinkedIn", "https://linkedin.com/company/medget"),
         ),
     )
 

@@ -5,9 +5,14 @@ import com.medget.KeyValueStore
 import com.medget.data.Brand
 import com.medget.data.Category
 import com.medget.data.Collection
+import com.medget.data.ChatMessage
 import com.medget.data.ContactMessage
+import com.medget.data.Conversation
 import com.medget.data.GeoDivision
+import com.medget.data.Rewards
+import com.medget.data.WheelPrize
 import com.medget.data.HomeFeed
+import com.medget.data.LiveState
 import com.medget.data.MaintenanceStatus
 import com.medget.data.Notice
 import com.medget.data.NoticeKind
@@ -27,8 +32,12 @@ import com.medget.data.Session
 import com.medget.data.SortOrder
 import com.medget.data.SupportInfo
 import com.medget.data.nowMillis
+import com.medget.design.taka
 import kotlinx.coroutines.delay
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
 import kotlin.random.Random
 
 /**
@@ -63,10 +72,20 @@ class FakeMedgetApi(
     private val products: List<Product> = SampleData.products(clock())
     private var db: Db = load()
 
+    /** Demo passwords are never kept as typed: a salted hash per phone number. Not real security, but nothing readable. */
+    private fun hashed(phone: String, password: String): String {
+        var h = 0xcbf29ce484222325UL
+        for (c in "medget-demo|$phone|$password") { h = (h xor c.code.toULong()) * 0x100000001b3UL }
+        return "h:" + h.toString(16)
+    }
+
     private fun load(): Db {
         val saved = store.get(KEY)?.let { runCatching { ApiJson.decodeFromString(Db.serializer(), it) }.getOrNull() }
-        // Devices that ran an earlier build also get the demo pharmacy.
-        val db = withDemoUser(saved ?: seed())
+        // Devices that ran an earlier build also get the demo pharmacy, and lose any password stored as typed.
+        val base = (saved ?: seed()).let { d ->
+            d.copy(accounts = d.accounts.mapValues { (phone, a) -> if (a.password.isNotEmpty() && !a.password.startsWith("h:")) a.copy(password = hashed(phone, a.password)) else a })
+        }
+        val db = withDemoUser(base)
         if (db != saved) save(db)
         return db
     }
@@ -90,7 +109,7 @@ class FakeMedgetApi(
         val now = clock()
         val orders = SampleData.demoUserOrders(now)
         return db.copy(
-            accounts = db.accounts + (user.PHONE to Account(user.PASSWORD, user.profile)),
+            accounts = db.accounts + (user.PHONE to Account(hashed(user.PHONE, user.PASSWORD), user.profile)),
             orders = db.orders + (user.PHONE to orders),
             notices = db.notices + (user.PHONE to SampleData.demoUserNotices(now)),
             frozen = db.frozen + orders.map { it.id },
@@ -124,7 +143,7 @@ class FakeMedgetApi(
         network()
         val key = normalize(phone)
         val account = db.accounts[key] ?: throw ApiException.Rejected("No account found for this number. Create an account first.")
-        val ok = if (account.password.isEmpty()) password.length >= 4 else account.password == password
+        val ok = if (account.password.isEmpty()) password.length >= 4 else account.password == hashed(key, password)
         if (!ok) throw ApiException.Rejected("Incorrect password. Try again or reset it.")
         return Session("demo.$key", account.profile)
     }
@@ -143,7 +162,7 @@ class FakeMedgetApi(
         )
         save(
             db.copy(
-                accounts = db.accounts + (key to Account(registration.password, profile)),
+                accounts = db.accounts + (key to Account(hashed(key, registration.password), profile)),
                 orders = db.orders + (key to emptyList()),
                 notices = db.notices + (key to listOf(welcome)),
             ),
@@ -166,17 +185,17 @@ class FakeMedgetApi(
         network()
         val key = resetToken.removePrefix("reset.")
         val account = db.accounts[key] ?: throw ApiException.Rejected("This reset link has expired. Request a new code.")
-        save(db.copy(accounts = db.accounts + (key to account.copy(password = password))))
+        save(db.copy(accounts = db.accounts + (key to account.copy(password = hashed(key, password)))))
     }
 
     override suspend fun changePassword(current: String, new: String) {
         network()
         val key = currentPhone()
         val account = db.accounts.getValue(key)
-        if (account.password.isNotEmpty() && account.password != current) {
+        if (account.password.isNotEmpty() && account.password != hashed(key, current)) {
             throw ApiException.Rejected("Your current password is incorrect.")
         }
-        save(db.copy(accounts = db.accounts + (key to account.copy(password = new))))
+        save(db.copy(accounts = db.accounts + (key to account.copy(password = hashed(key, new)))))
     }
 
     // ------------------------------------------------------------------------------ profile
@@ -203,7 +222,7 @@ class FakeMedgetApi(
             val name = SampleData.categories.first { it.id == id }.name
             Rail(id, name, products.filter { it.categoryId == id }.take(8))
         }
-        return HomeFeed(SampleData.banners, SampleData.brands, rails, SampleData.ANNOUNCEMENT)
+        return HomeFeed(SampleData.banners, SampleData.brandsOf(products).take(8), rails, SampleData.ANNOUNCEMENT)
     }
 
     override suspend fun categories(): List<Category> {
@@ -213,7 +232,7 @@ class FakeMedgetApi(
 
     override suspend fun brands(): List<Brand> {
         network()
-        return SampleData.brands
+        return SampleData.brandsOf(products)
     }
 
     override suspend fun products(query: ProductQuery): List<Product> {
@@ -238,10 +257,14 @@ class FakeMedgetApi(
             OrderLine(p.id, p.name, p.company, line.qty.coerceAtMost(p.maxOrder), p.price, p.mrp, p.imageUrl)
         }
         val seq = db.seq
-        val order = Order("o-$seq", "MG-$seq", clock(), OrderStatus.Pending, lines, request.deliverTo, request.payment)
+        val express = request.delivery == "express"
+        val order = Order(
+            "o-$seq", "MG-$seq", clock(), OrderStatus.Pending, lines, request.deliverTo, request.payment,
+            deliveryCharge = if (express) EXPRESS_CHARGE else STANDARD_CHARGE, delivery = if (express) "express" else "standard",
+        )
         val notice = Notice(
             "p-$seq", NoticeKind.Order, "Order placed",
-            "We received order ${order.number} for ${lines.size} item(s) (৳${order.total}).", clock(), orderId = order.id,
+            "We received order ${order.number} for ${lines.size} ${if (lines.size == 1) "item" else "items"} (${taka(order.total)}).", clock(), orderId = order.id,
         )
         save(
             db.copy(
@@ -253,12 +276,85 @@ class FakeMedgetApi(
         return order
     }
 
-    override suspend fun quote(lines: List<PlaceOrderLine>): Quote {
+    override suspend fun quote(lines: List<PlaceOrderLine>, express: Boolean): Quote {
         val sum = lines.sumOf { line -> (products.firstOrNull { it.id == line.productId }?.price ?: 0) * line.qty }
-        return Quote(subtotal = sum, total = sum)
+        // The demo has one standard and one express charge; a connected build uses the pharmacy's own area.
+        val delivery = if (express) EXPRESS_CHARGE else STANDARD_CHARGE
+        return Quote(subtotal = sum, delivery = delivery, total = sum + delivery)
+    }
+
+    // The offline demo has no distributor behind it: cancellations are applied at once, there is no wheel,
+    // and support conversations live in memory for the session.
+    override suspend fun requestCancel(orderId: String, reason: String): Order {
+        network()
+        val key = currentPhone()
+        val order = db.orders[key].orEmpty().firstOrNull { it.id == orderId } ?: throw ApiException.Rejected("Order not found.")
+        val updated = order.copy(status = OrderStatus.Cancelled, cancelRequest = "approved", canCancel = false)
+        save(db.copy(orders = db.orders + (key to db.orders[key].orEmpty().map { if (it.id == orderId) updated else it })))
+        return updated
+    }
+
+    override suspend fun rewards(): Rewards = Rewards()
+
+    override suspend fun spin(orderId: String): WheelPrize = throw ApiException.Rejected("There is no prize wheel in the offline demo.")
+
+    // Support chat: kept per pharmacy on the device, so it survives a reload. The demo "team" answers a few seconds later.
+    private val chatsSerializer = MapSerializer(String.serializer(), ListSerializer(Conversation.serializer()))
+    private var chatsByPhone: Map<String, List<Conversation>> =
+        store.get(CHATS_KEY)?.let { runCatching { ApiJson.decodeFromString(chatsSerializer, it) }.getOrNull() }.orEmpty()
+
+    private fun chatsOf(key: String): List<Conversation> = chatsByPhone[key].orEmpty()
+
+    private fun saveChats(key: String, list: List<Conversation>) {
+        chatsByPhone = chatsByPhone + (key to list)
+        store.put(CHATS_KEY, ApiJson.encodeToString(chatsSerializer, chatsByPhone))
+    }
+
+    /** Messages that are due: the demo reply is stamped a few seconds ahead and only shows once its time comes. */
+    private fun visible(list: List<Conversation>): List<Conversation> {
+        val now = clock()
+        return list.map { c -> c.copy(messages = c.messages.filter { it.at <= now }) }.sortedByDescending { it.lastAt }
+    }
+
+    private fun withMessage(c: Conversation, text: String): Conversation {
+        val now = clock()
+        return c.copy(messages = c.messages + ChatMessage(false, text, now) + ChatMessage(true, DEMO_REPLY, now + 4_000))
+    }
+
+    override suspend fun conversations(): List<Conversation> {
+        network()
+        return visible(chatsOf(currentPhone()))
+    }
+
+    override suspend fun replyConversation(id: String, message: String): Conversation {
+        network()
+        val key = currentPhone()
+        val list = chatsOf(key)
+        val i = list.indexOfFirst { it.id == id }
+        if (i < 0) throw ApiException.Rejected("Conversation not found.")
+        val updated = list.toMutableList().also { it[i] = withMessage(it[i], message) }
+        saveChats(key, updated)
+        return visible(updated).first { it.id == id }
+    }
+
+    override suspend fun chat(message: String): List<Conversation> {
+        network()
+        val key = currentPhone()
+        val list = chatsOf(key)
+        val i = list.indexOfFirst { it.status != "completed" }
+        val updated = if (i >= 0) list.toMutableList().also { it[i] = withMessage(it[i], message) }
+        else list + withMessage(Conversation(id = "c${list.size + 1}", code = "TCK-${3000 + list.size + 1}", subject = "Live chat", createdAt = clock()), message)
+        saveChats(key, updated)
+        return visible(updated)
     }
 
     override suspend fun status(): MaintenanceStatus = MaintenanceStatus()
+
+    /** The demo backend has nothing to push; this just parks the caller. */
+    override suspend fun live(key: String): LiveState {
+        delay(30_000)
+        return LiveState(key.ifEmpty { "demo" })
+    }
 
     override suspend fun locations(): List<GeoDivision> = emptyList()
 
@@ -331,10 +427,17 @@ class FakeMedgetApi(
     override suspend fun requestProduct(request: ProductRequest) {
         network()
         if (request.productName.isBlank()) throw ApiException.Rejected("Enter the product name.")
+        // Kept on the device like the rest of the demo, so the request is really stored.
+        val saved = store.get(REQUESTS_KEY)?.let { runCatching { ApiJson.decodeFromString(ListSerializer(ProductRequest.serializer()), it) }.getOrNull() }.orEmpty()
+        store.put(REQUESTS_KEY, ApiJson.encodeToString(ListSerializer(ProductRequest.serializer()), saved + request))
     }
 
     override suspend fun sendMessage(message: ContactMessage) {
         network()
+        val key = currentPhone()
+        val list = chatsOf(key)
+        val c = Conversation("c${list.size + 1}", "TCK-${3000 + list.size + 1}", message.topic, "new", clock())
+        saveChats(key, list + withMessage(c, message.message))
     }
 
     override suspend fun support(): SupportInfo {
@@ -346,6 +449,11 @@ class FakeMedgetApi(
 
     companion object {
         private const val KEY = "demo_backend_v1"
+        private const val CHATS_KEY = "demo_chats_v1"
+        private const val REQUESTS_KEY = "demo_requests_v1"
+        const val STANDARD_CHARGE = 60
+        const val EXPRESS_CHARGE = 120
+        private const val DEMO_REPLY = "Thanks for reaching out! This is the demo chat, so this reply is automatic. In the live app our team answers right here."
 
         /** Catalogue filtering and sorting, shared with tests. */
         fun filter(all: List<Product>, query: ProductQuery, now: Long): List<Product> {

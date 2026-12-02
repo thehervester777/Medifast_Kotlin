@@ -12,7 +12,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -39,6 +38,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -99,11 +99,21 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import com.medget.resources.Res
+import com.medget.resources.a11y_add
+import com.medget.resources.a11y_cart
+import com.medget.resources.a11y_close
+import com.medget.resources.a11y_decrease
+import com.medget.resources.a11y_increase
+import com.medget.resources.a11y_notifications
+import com.medget.resources.a11y_show_password
+import com.medget.resources.back
 import com.medget.resources.optional
 import com.medget.resources.out_of_stock
 import org.jetbrains.compose.resources.stringResource
@@ -116,11 +126,12 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlin.math.max
+import androidx.compose.animation.core.spring
+import androidx.compose.ui.unit.dp
 
 // =============================================================================================
 // Shadows: the design's CSS box-shadows, mapped 1:1 onto Compose drop shadows.
@@ -131,6 +142,7 @@ import kotlin.math.max
 data class Elevation(val y: Dp, val blur: Dp, val spread: Dp, val color: Color)
 
 object Shadows {
+    // The UI spec's shadow tokens (ui.md 1.4), value for value.
     private val faint = Elevation(1.dp, 2.dp, 0.dp, Color(0x0A0A1033))
     val Card = listOf(faint, Elevation(16.dp, 32.dp, (-20).dp, Color(0x57102060)))
     val Field = listOf(faint, Elevation(14.dp, 28.dp, (-18).dp, Color(0x59102060)))
@@ -139,10 +151,10 @@ object Shadows {
     val BlueButton = listOf(Elevation(12.dp, 24.dp, (-10).dp, Color(0xA61F4FE0)))
     val BlueSmall = listOf(Elevation(8.dp, 16.dp, (-6).dp, Color(0x991F4FE0)))
     val Hero = listOf(Elevation(26.dp, 44.dp, (-24).dp, Color(0xCC1F4FE0)))
-    val NavBar = listOf(Elevation(22.dp, 44.dp, (-18).dp, Color(0x66102060)))
+    val NavBar = listOf(Elevation(6.dp, 22.dp, (-8).dp, Color(0x40102060)))
     val ActionBar = listOf(Elevation((-14).dp, 34.dp, (-20).dp, Color(0x73102060)))
     val RedBadge = listOf(Elevation(6.dp, 12.dp, (-6).dp, Color(0x99C81428)))
-    val WhitePill = listOf(Elevation(10.dp, 20.dp, (-10).dp, Color(0x9906156A)))
+    val WhitePill = listOf(Elevation(4.dp, 12.dp, (-6).dp, Color(0x6606156A)))
     val Danger = listOf(Elevation(8.dp, 22.dp, (-14).dp, Color(0x59C81C34)))
     val Segment = listOf(Elevation(8.dp, 18.dp, (-10).dp, Color(0x73102060)))
     val Toast = listOf(Elevation(16.dp, 30.dp, (-14).dp, Color(0x990A1033)))
@@ -152,13 +164,13 @@ object Shadows {
 fun Modifier.shadows(shape: Shape, layers: List<Elevation>): Modifier =
     if (layers.isEmpty()) this else cachedShadows(shape, layers)
 
-/** Frosted surface: translucent white, bright rim and a soft blue-grey drop. */
+/** Frosted surface: white at .72, a 1px bright rim and the glass drop shadow (ui.md 1.8). */
 fun Modifier.glass(shape: Shape, alpha: Float = 0.72f): Modifier =
     shadows(shape, Shadows.Glass)
         .background(Color.White.copy(alpha = alpha), shape)
-        .border(1.dp, Color.White.copy(alpha = 0.95f), shape)
+        .border(1.dp, Color(0xF2FFFFFF), shape)
 
-/** Solid white card. */
+/** Solid white card with the `card` shadow. */
 fun Modifier.card(shape: Shape, layers: List<Elevation> = Shadows.Card): Modifier =
     shadows(shape, layers).background(Color.White, shape)
 
@@ -195,7 +207,7 @@ fun statusBarTop(): Dp = WindowInsets.statusBars.asPaddingValues().calculateTopP
 
 /** Top of the first row of content: just under the status bar (the design's 52px on a 47px bar). */
 @Composable
-fun headerTop(): Dp = max(statusBarTop() + 8.dp, 20.dp)
+fun headerTop(): Dp = max(statusBarTop() + 6.dp, 16.dp)
 
 @Composable
 fun navBarBottom(): Dp = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -416,6 +428,7 @@ fun ScreenSurface(
             .fillMaxSize()
             .background(Palette.Canvas)
             .drawBehind {
+                if (glow <= 0.004f) return@drawBehind
                 val h = glowHeight.toPx()
                 val w = size.width
                 // radial-gradient(85% 55% at 92% -6%, rgba(64,110,255,glow), transparent 62%)
@@ -453,15 +466,16 @@ fun TopBar(
     title: String,
     onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
-    titleSize: Float = 26f,
+    titleSize: Float = 22f,
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
     Row(
-        modifier.fillMaxWidth().height(44.dp).enter(Enter.Rise, 40),
+        modifier.fillMaxWidth().height(40.dp).enter(Enter.Rise, 40),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        if (onBack != null) CircleButton(Icons.Back, onBack)
+        // The back button is navigation: it keeps its own size whatever the shared round button becomes.
+        if (onBack != null) CircleButton(Icons.Back, onBack, iconSize = 20.dp, size = 40.dp)
         Txt(title, display(titleSize, tracking = -0.03f), Modifier.weight(1f), maxLines = 1, fit = true)
         trailing()
     }
@@ -479,10 +493,20 @@ fun CircleButton(
     size: Dp = 44.dp,
     dot: Boolean = false,
     badge: Int = 0,
+    /** What a screen reader says; the common icons (back, bell, bag, close) have their own default. */
+    description: String? = null,
 ) {
+    val label = description ?: when (icon) {
+        Icons.Back -> stringResource(Res.string.back)
+        Icons.Bell -> stringResource(Res.string.a11y_notifications)
+        Icons.Bag -> stringResource(Res.string.a11y_cart)
+        Icons.CloseSmall, Icons.Close -> stringResource(Res.string.a11y_close)
+        else -> null
+    }
     Box(modifier.size(size), contentAlignment = Alignment.Center) {
         Box(
-            Modifier.size(size).tap(onClick = onClick).glass(CircleShape),
+            Modifier.size(size).tap(onClick = onClick).glass(CircleShape)
+                .then(if (label != null) Modifier.semantics { contentDescription = label } else Modifier),
             contentAlignment = Alignment.Center,
         ) { Icon(icon, iconSize, tint, stroke) }
         if (dot) {
@@ -527,7 +551,11 @@ fun CountBadge(count: Int, modifier: Modifier = Modifier, small: Boolean = false
 // Buttons
 // =============================================================================================
 
-private val Pill = RoundedCornerShape(percent = 50)
+/** Every button and pill is a capsule: the corner radius is half the height (ui.md 1.5). */
+private fun capsule(height: Dp) = RoundedCornerShape(height / 2)
+
+/** The 1px white highlight along the top edge of a primary button. */
+private val TopHighlight = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.28f), Color.Transparent))
 
 /** Small rotating arc shown while a request is in flight. */
 @Composable
@@ -544,6 +572,7 @@ fun Spinner(size: Dp = 20.dp, color: Color = Color.White, modifier: Modifier = M
     )
 }
 
+/** Primary button (ui.md 2.1): 56 high, capsule, blue gradient, 22 side padding, 16/800 label, 20 icons. */
 @Composable
 fun PrimaryButton(
     text: String,
@@ -554,12 +583,13 @@ fun PrimaryButton(
     height: Dp = 56.dp,
     enabled: Boolean = true,
     fontSize: Float = 16f,
-    sweep: Boolean = true,
+    sweep: Boolean = false,
     loading: Boolean = false,
 ) {
+    val shape = capsule(height)
     if (loading) {
         Row(
-            modifier.height(height).shadows(Pill, Shadows.BlueButton).background(Grad.Blue, Pill).padding(horizontal = 22.dp),
+            modifier.height(height).shadows(shape, Shadows.BlueButton).background(Grad.Blue, shape).padding(horizontal = 22.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -569,10 +599,10 @@ fun PrimaryButton(
         return
     }
     val bg = if (enabled) {
-        Modifier.shadows(Pill, Shadows.BlueButton).background(Grad.Blue, Pill).clip(Pill)
+        Modifier.shadows(shape, Shadows.BlueButton).background(Grad.Blue, shape).border(1.dp, TopHighlight, shape).clip(shape)
             .then(if (sweep) Modifier.sweep(60.dp, 0.3f) else Modifier)
     } else {
-        Modifier.background(Palette.Disabled, Pill)
+        Modifier.background(Palette.Disabled, shape)
     }
     val fg = if (enabled) Color.White else Palette.Slate
     Row(
@@ -588,6 +618,10 @@ fun PrimaryButton(
 
 enum class ButtonTone { Glass, Outline, Danger, White, Tint }
 
+/**
+ * Glass, outline, danger, white and tint buttons (ui.md 2.1). Unless told otherwise a glass, danger,
+ * white or tint button is 48 high with a 14/800 label and an outline button is 56 high with 16/800.
+ */
 @Composable
 fun SoftButton(
     text: String,
@@ -596,46 +630,50 @@ fun SoftButton(
     tone: ButtonTone = ButtonTone.Glass,
     leading: IconSpec? = null,
     trailing: IconSpec? = null,
-    height: Dp = 52.dp,
-    fontSize: Float = 15f,
+    height: Dp = Dp.Unspecified,
+    fontSize: Float = Float.NaN,
     horizontalPadding: Dp = 22.dp,
 ) {
+    val h = if (height != Dp.Unspecified) height else if (tone == ButtonTone.Outline) 56.dp else 48.dp
+    val size = if (!fontSize.isNaN()) fontSize else if (tone == ButtonTone.Outline) 16f else 14f
+    val shape = capsule(h)
     val (surface, fg) = when (tone) {
-        ButtonTone.Glass -> Modifier.glass(Pill) to Palette.Ink
-        ButtonTone.Outline -> Modifier.shadows(Pill, listOf(Elevation(6.dp, 16.dp, (-12).dp, Color(0x66102060))))
-            .background(Color.White, Pill).border(1.5.dp, Color(0xFFC9D6FB), Pill) to Palette.BlueDeep
-        ButtonTone.Danger -> Modifier.shadows(Pill, Shadows.Danger).background(Color.White.copy(alpha = 0.72f), Pill)
-            .border(1.dp, Color(0xFFF6C9D0), Pill) to Palette.RedDeep
-        ButtonTone.White -> Modifier.shadows(Pill, Shadows.WhitePill).background(Color.White, Pill) to Palette.BlueDeep
-        ButtonTone.Tint -> Modifier.background(Palette.BlueTint, Pill) to Palette.BlueDeep
+        ButtonTone.Glass -> Modifier.glass(shape) to Palette.Ink
+        ButtonTone.Outline -> Modifier.background(Color.White, shape).border(1.5.dp, Color(0xFFC9D6FB), shape) to Palette.BlueDeep
+        ButtonTone.Danger -> Modifier.shadows(shape, Shadows.Danger).background(Color.White.copy(alpha = 0.72f), shape)
+            .border(1.dp, Color(0xFFF6C9D0), shape) to Palette.RedDeep
+        ButtonTone.White -> Modifier.shadows(shape, Shadows.WhitePill).background(Color.White, shape) to Palette.BlueDeep
+        ButtonTone.Tint -> Modifier.background(Palette.BlueTint, shape) to Palette.BlueDeep
     }
     Row(
-        modifier.height(height).tap(onClick = onClick).then(surface).padding(horizontal = horizontalPadding),
+        modifier.height(h).tap(onClick = onClick).then(surface).padding(horizontal = horizontalPadding),
         horizontalArrangement = Arrangement.spacedBy(if (tone == ButtonTone.Tint) 6.dp else 10.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (leading != null) Icon(leading, if (fontSize < 14.5f) 16.dp else 20.dp, fg, 2f)
-        Txt(text, ui(fontSize, 800, fg), Modifier.weight(1f, fill = false), maxLines = 1, fit = true)
-        if (trailing != null) Icon(trailing, 18.dp, fg, 2.2f)
+        if (leading != null) Icon(leading, if (size < 14f) 16.dp else 20.dp, fg, 2f)
+        Txt(text, ui(size, 800, fg), Modifier.weight(1f, fill = false), maxLines = 1, fit = true)
+        if (trailing != null) Icon(trailing, 20.dp, fg, 2.2f)
     }
 }
 
+/** Text link: 44 high, 14/800 deep blue. */
 @Composable
 fun TextLink(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, size: Float = 14f, leading: IconSpec? = null) {
     Row(
         modifier.height(44.dp).tap(pressedScale = 0.94f, onClick = onClick).padding(horizontal = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         if (leading != null) Icon(leading, 18.dp, Palette.BlueDeep, 2.2f)
         Txt(text, ui(size, 800, Palette.BlueDeep), maxLines = 1, fit = true)
     }
 }
 
-/** Blue round "+" that adds a product to the cart. */
+/** Blue round "+" that adds a product to the cart: a 40 gradient circle in a 44 slot. */
 @Composable
 fun AddButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Box(modifier.size(44.dp).tap(pressedScale = 0.88f, haptic = true, onClick = onClick), contentAlignment = Alignment.Center) {
+    val label = stringResource(Res.string.a11y_add)
+    Box(modifier.size(44.dp).tap(pressedScale = 0.9f, haptic = true, onClick = onClick).semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
         Box(
             Modifier.size(40.dp).shadows(CircleShape, Shadows.BlueSmall).background(Grad.Blue, CircleShape),
             contentAlignment = Alignment.Center,
@@ -643,7 +681,10 @@ fun AddButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
-/** Frosted −/qty/+ stepper. The count rolls up or down as it changes. */
+/**
+ * Glass −/qty/+ stepper (ui.md 2.1): a 40 high pill with 32 circle buttons in 40 slots (44 target),
+ * minus on blue tint, plus on the blue gradient, the count in Sora 15. The count rolls as it changes.
+ */
 @Composable
 fun Stepper(
     qty: Int,
@@ -652,31 +693,35 @@ fun Stepper(
     modifier: Modifier = Modifier,
     width: Dp? = 108.dp,
     height: Dp = 40.dp,
+    /** False at the stock limit: the plus fades to 40% (it still answers a tap so the screen can say why). */
+    canIncrease: Boolean = true,
 ) {
     val shape = RoundedCornerShape(height / 2)
+    val slot = 40.dp
+    val lessLabel = stringResource(Res.string.a11y_decrease)
+    val moreLabel = stringResource(Res.string.a11y_increase)
     Row(
         modifier
             .then(if (width != null) Modifier.width(width) else Modifier)
             .height(height)
             .glass(shape)
-            .padding(horizontal = 2.dp),
+            .padding(horizontal = (height - slot).coerceAtLeast(0.dp) / 2),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Box(Modifier.size(40.dp).tap(pressedScale = 0.85f, haptic = true, onClick = onDec), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(slot).tap(pressedScale = 0.86f, haptic = true, onClick = onDec).semantics { contentDescription = lessLabel }, contentAlignment = Alignment.Center) {
             Box(Modifier.size(32.dp).background(Palette.BlueTint, CircleShape), contentAlignment = Alignment.Center) {
                 Icon(Icons.Minus, 16.dp, Palette.BlueDeep, 2.6f)
             }
         }
         RollingNumber(qty, display(15f), Modifier.defaultMinSize(minWidth = 22.dp))
-        Box(Modifier.size(40.dp).tap(pressedScale = 0.85f, haptic = true, onClick = onInc), contentAlignment = Alignment.Center) {
-            Box(Modifier.size(32.dp).background(Grad.Blue, CircleShape), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(slot).tap(pressedScale = 0.86f, haptic = true, onClick = onInc).semantics { contentDescription = moreLabel }, contentAlignment = Alignment.Center) {
+            Box(Modifier.size(32.dp).graphicsLayer { alpha = if (canIncrease) 1f else 0.4f }.background(Grad.Blue, CircleShape), contentAlignment = Alignment.Center) {
                 Icon(Icons.Plus, 16.dp, Color.White, 2.6f)
             }
         }
     }
 }
-
 /** A number that slides up when it grows and down when it shrinks. */
 @Composable
 fun RollingNumber(value: Int, style: TextStyle, modifier: Modifier = Modifier, format: (Int) -> String = { it.toString() }) {
@@ -716,6 +761,7 @@ fun AddOrStepper(
     onDec: () -> Unit,
     modifier: Modifier = Modifier,
     stepperWidth: Dp? = null,
+    canIncrease: Boolean = true,
 ) {
     // Animate only a real switch (added to / emptied from the bag), never a card that is merely
     // being built: scrolled into view, or shown again after navigating back.
@@ -724,7 +770,7 @@ fun AddOrStepper(
     val animate = switch.update(inBag)
     Box(modifier, contentAlignment = Alignment.CenterEnd) {
         if (inBag) {
-            Stepper(qty, onDec, onInc, Modifier.enter(Enter.Stretch, always = animate), width = stepperWidth)
+            Stepper(qty, onDec, onInc, Modifier.enter(Enter.Stretch, always = animate), canIncrease = canIncrease, width = stepperWidth)
         } else {
             AddButton(onAdd, Modifier.enter(Enter.Pop, durationMs = 380, always = animate))
         }
@@ -737,6 +783,7 @@ fun AddOrStepper(
 
 @Composable
 fun DiscountBadge(percent: Int, muted: Boolean, modifier: Modifier = Modifier) {
+    // Offer badge (ui.md 2.3): 22 high, capsule, offer gradient and shadow, 11/800 white; muted when out of stock.
     val shape = RoundedCornerShape(11.dp)
     Box(
         modifier.height(22.dp)
@@ -758,8 +805,9 @@ fun TintChip(
     fg: Color = Palette.RedDeep,
     bg: Color = Palette.RedTint,
     height: Dp = 28.dp,
-    fontSize: Float = 12f,
+    fontSize: Float = 12.5f,
 ) {
+    // Save chip (ui.md 2.3): red tint, a tag icon and 12-13/800 text, 28 high (32 on the product page).
     Row(
         modifier.height(height).background(bg, RoundedCornerShape(height / 2)).padding(start = 10.dp, end = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -789,15 +837,16 @@ fun OutOfStockPill(modifier: Modifier = Modifier) {
 
 @Composable
 fun SectionHeader(title: String, modifier: Modifier = Modifier, action: String? = "View all", onAction: () -> Unit = {}) {
+    // Section header (ui.md 3.5): 28 high, Sora 19; the "View all" link has a 44 touch target.
     Row(
         modifier.fillMaxWidth().height(28.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Txt(title, display(19f), Modifier.weight(1f, fill = false), maxLines = 1, fit = true)
+        Txt(title, display(19f, 700, tracking = -0.02f), Modifier.weight(1f, fill = false), maxLines = 1, fit = true)
         if (action != null) {
             Row(
-                Modifier.height(44.dp).offset(x = 10.dp).tap(pressedScale = 0.94f, onClick = onAction).padding(horizontal = 10.dp),
+                Modifier.requiredHeight(44.dp).offset(x = 8.dp).tap(pressedScale = 0.94f, onClick = onAction).padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
             ) {
@@ -843,7 +892,7 @@ fun IconTile(
     radius: Dp = 12.dp,
     bg: Color = Palette.BlueTint,
     fg: Color = Palette.Blue,
-    iconSize: Dp = 19.dp,
+    iconSize: Dp = 20.dp,
     stroke: Float = 2f,
 ) {
     Box(modifier.size(size).background(bg, RoundedCornerShape(radius)), contentAlignment = Alignment.Center) {
@@ -852,17 +901,17 @@ fun IconTile(
 }
 
 @Composable
-fun BlueTile(icon: IconSpec, modifier: Modifier = Modifier, size: Dp = 44.dp, radius: Dp = 14.dp, iconSize: Dp = 22.dp, stroke: Float = 2.6f) {
+fun BlueTile(icon: IconSpec, modifier: Modifier = Modifier, size: Dp = 38.dp, radius: Dp = 11.dp, iconSize: Dp = 19.dp, stroke: Float = 2.4f) {
     val shape = RoundedCornerShape(radius)
     Box(
-        modifier.size(size).shadows(shape, listOf(Elevation(8.dp, 16.dp, (-8).dp, Color(0xB31F4FE0)))).background(Grad.Blue, shape),
+        modifier.size(size).background(Palette.Blue, shape),
         contentAlignment = Alignment.Center,
     ) { Icon(icon, iconSize, Color.White, stroke) }
 }
 
 /** Translucent tile on blue panels. */
 @Composable
-fun FrostTile(icon: IconSpec, modifier: Modifier = Modifier, size: Dp = 44.dp, radius: Dp = 14.dp, iconSize: Dp = 22.dp) {
+fun FrostTile(icon: IconSpec, modifier: Modifier = Modifier, size: Dp = 38.dp, radius: Dp = 11.dp, iconSize: Dp = 20.dp) {
     val shape = RoundedCornerShape(radius)
     Box(
         modifier.size(size).background(Color.White.copy(alpha = 0.16f), shape).border(1.dp, Color.White.copy(alpha = 0.32f), shape),
@@ -945,7 +994,7 @@ fun DeepPanel(
     radius: Dp = 28.dp,
     shadow: List<Elevation> = Shadows.Hero,
     orbs: Array<Orb> = emptyArray(),
-    sweepAlpha: Float = 0.22f,
+    sweepAlpha: Float = 0.1f,
     sweepPeriod: Int = 6000,
     sweepDelay: Int = 1600,
     content: @Composable BoxScope.() -> Unit,
@@ -1054,6 +1103,7 @@ private fun thumbSize(art: Art, box: Dp): Pair<Dp, Dp> {
 // Inputs
 // =============================================================================================
 
+/** Fields are 56 high with an 18 corner (ui.md 2.2). */
 private val FieldShape = RoundedCornerShape(18.dp)
 private val SelectionColors = TextSelectionColors(handleColor = Palette.Blue, backgroundColor = Palette.Blue.copy(alpha = 0.25f))
 
@@ -1068,7 +1118,7 @@ fun FieldLabel(label: String, required: Boolean = false, optional: Boolean = fal
     Txt(t, ui(13f, 800, Palette.Body, lineHeight = 18f))
 }
 
-/** Focus ring + rim shared by text fields and pickers. */
+/** Focus ring + rim shared by text fields and pickers: 1.5 white rim, blue on focus, red when invalid. */
 @Composable
 private fun Modifier.fieldChrome(focused: Boolean, error: Boolean, disabled: Boolean = false): Modifier {
     val ring = animateFloatAsState(if (focused || error) 1f else 0f, tween(200), label = "ring")
@@ -1077,7 +1127,7 @@ private fun Modifier.fieldChrome(focused: Boolean, error: Boolean, disabled: Boo
             error -> Palette.RedDeep
             focused -> Palette.Blue
             disabled -> Color(0x120A1033)
-            else -> Color.White.copy(alpha = 0.95f)
+            else -> Color(0xF2FFFFFF)
         },
         tween(200), label = "rim",
     )
@@ -1117,21 +1167,26 @@ fun InputField(
     imeAction: ImeAction = ImeAction.Next,
     onImeAction: () -> Unit = {},
     multilineHeight: Dp? = null,
+    /** Shown but not editable (a value that can't change here); drawn like a disabled field. */
+    readOnly: Boolean = false,
+    /** A line under the field, in red: what is wrong and what to do. */
+    errorText: String? = null,
 ) {
     var focused by remember { mutableStateOf(false) }
     var reveal by remember { mutableStateOf(false) }
+    val showPasswordLabel = stringResource(Res.string.a11y_show_password)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (label != null) FieldLabel(label, required, optional)
         Row(
             Modifier
                 .fillMaxWidth()
                 .height(multilineHeight ?: 56.dp)
-                .fieldChrome(focused, error)
+                .fieldChrome(focused, error || errorText != null, disabled = readOnly)
                 .padding(start = 8.dp, end = 6.dp, top = if (multilineHeight != null) 8.dp else 0.dp),
             verticalAlignment = if (multilineHeight != null) Alignment.Top else Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            IconTile(icon, iconSize = 20.dp)
+            IconTile(icon, bg = if (readOnly) Color(0x0D0A1033) else Palette.BlueTint, fg = if (readOnly) Palette.Slate else Palette.Blue)
             Box(
                 Modifier.weight(1f).then(if (multilineHeight != null) Modifier.padding(top = 9.dp, bottom = 8.dp) else Modifier),
                 contentAlignment = if (multilineHeight != null) Alignment.TopStart else Alignment.CenterStart,
@@ -1144,7 +1199,8 @@ fun InputField(
                         value = value,
                         onValueChange = onValueChange,
                         modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
-                        textStyle = ui(16f, 600, Palette.Ink, lineHeight = 22f),
+                        textStyle = ui(16f, 600, if (readOnly) Palette.Slate else Palette.Ink, lineHeight = 22f),
+                        readOnly = readOnly,
                         singleLine = multilineHeight == null,
                         cursorBrush = SolidColor(Palette.Blue),
                         visualTransformation = if (password && !reveal) PasswordVisualTransformation() else VisualTransformation.None,
@@ -1158,11 +1214,13 @@ fun InputField(
             }
             if (password) {
                 Box(
-                    Modifier.size(44.dp).tap(pressedScale = 0.9f) { reveal = !reveal },
+                    Modifier.size(44.dp).tap(pressedScale = 0.9f) { reveal = !reveal }
+                        .semantics { contentDescription = showPasswordLabel },
                     contentAlignment = Alignment.Center,
                 ) { Icon(if (reveal) Icons.EyeOff else Icons.Eye, 20.dp, Palette.Slate, 2f) }
             }
         }
+        if (errorText != null) ErrorLine(errorText)
     }
 }
 
@@ -1190,7 +1248,7 @@ fun PickerField(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             IconTile(
-                icon, iconSize = 20.dp,
+                icon,
                 bg = if (enabled) Palette.BlueTint else Color(0x0D0A1033),
                 fg = if (enabled) Palette.Blue else Palette.Slate,
             )
@@ -1208,7 +1266,7 @@ fun PickerField(
 // Bars and overlays
 // =============================================================================================
 
-/** Frosted sticky action bar pinned to the bottom of a screen. */
+/** Frosted sticky action bar pinned to the bottom of a screen (ui.md 2.8): 28 top corners, 56 actions 12 apart. */
 @Composable
 fun ActionBar(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
     val shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
@@ -1218,20 +1276,20 @@ fun ActionBar(modifier: Modifier = Modifier, content: @Composable RowScope.() ->
             .enter(Enter.Up, 450)
             .shadows(shape, Shadows.ActionBar)
             .background(Color.White.copy(alpha = 0.92f), shape)
-            .border(1.dp, Color.White, shape)
-            .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 16.dp + max(navBarBottom(), 12.dp)),
+            .border(1.dp, Color(0xF2FFFFFF), shape)
+            .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 8.dp + max(navBarBottom(), 12.dp)),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
         content = content,
     )
 }
 
-/** Dark confirmation toast that springs up and dismisses itself. */
+/** Ink toast (ui.md 2.9): 44 high capsule, a blue disc with a tick, 14/800 white text; it springs up and dismisses itself. */
 @Composable
 fun Toast(message: String?, onDone: () -> Unit, modifier: Modifier = Modifier) {
     if (message == null) return
     LaunchedEffect(message) {
-        delay(2200)
+        delay(2400)
         onDone()
     }
     val shape = RoundedCornerShape(22.dp)
@@ -1252,7 +1310,7 @@ fun Toast(message: String?, onDone: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
-/** Frosted segmented control with a sliding thumb. */
+/** Glass segmented switch (ui.md 2.1): a 52 track with 4 padding and 44 pills; the selected pill is white and slides. */
 @Composable
 fun Segmented(
     options: List<String>,
@@ -1264,6 +1322,7 @@ fun Segmented(
     fontSize: Float = 14f,
 ) {
     val shape = RoundedCornerShape(height / 2)
+    val pill = RoundedCornerShape((height - 8.dp) / 2)
     val thumb = animateFloatAsState(selected.toFloat(), spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow), label = "seg")
     Box(modifier.fillMaxWidth().height(height).glass(shape).padding(4.dp)) {
         Box(
@@ -1271,8 +1330,8 @@ fun Segmented(
                 .fillMaxWidth(1f / options.size)
                 .fillMaxSize()
                 .graphicsLayer { translationX = thumb.value * size.width }
-                .shadows(RoundedCornerShape(height / 2 - 4.dp), Shadows.Segment)
-                .background(Color.White, RoundedCornerShape(height / 2 - 4.dp)),
+                .shadows(pill, Shadows.Segment)
+                .background(Color.White, pill),
         )
         Row(Modifier.fillMaxSize()) {
             options.forEachIndexed { i, label ->
@@ -1294,7 +1353,6 @@ fun Segmented(
         }
     }
 }
-
 /** A row of label/value pairs used in order summaries. */
 @Composable
 fun SummaryRow(label: String, value: String, valueColor: Color = Palette.Ink, valueWeight: Int = 700) {
@@ -1305,13 +1363,13 @@ fun SummaryRow(label: String, value: String, valueColor: Color = Palette.Ink, va
 }
 
 @Composable
-fun Hairline(modifier: Modifier = Modifier, color: Color = Color(0x0F0A1033)) {
+fun Hairline(modifier: Modifier = Modifier, color: Color = Color(0x120A1033)) {
     Box(modifier.fillMaxWidth().height(1.dp).background(color))
 }
 
 /** Content padding helper for scrolling screens. */
 @Composable
-fun screenPadding(bottom: Dp = 40.dp) = PaddingValues(start = 16.dp, end = 16.dp, top = headerTop(), bottom = bottom + navBarBottom())
+fun screenPadding(bottom: Dp = 32.dp) = PaddingValues(start = 16.dp, end = 16.dp, top = headerTop(), bottom = bottom + navBarBottom())
 
 /** Helper to keep transform-origin math readable. */
 val RightCenter = TransformOrigin(1f, 0.5f)

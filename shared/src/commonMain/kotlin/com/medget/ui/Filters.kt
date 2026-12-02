@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -75,7 +76,6 @@ import com.medget.design.Txt
 import com.medget.design.display
 import com.medget.design.glass
 import com.medget.design.navBarBottom
-import com.medget.design.shadows
 import com.medget.design.taka
 import com.medget.design.tap
 import com.medget.design.ui
@@ -96,6 +96,7 @@ import com.medget.resources.sort_relevance
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
+import com.medget.design.shadows
 
 /** Upper end of the price slider; anything above counts as "and up". */
 const val PRICE_CEILING = 4000
@@ -115,19 +116,17 @@ fun sortLabel(sort: SortOrder): String = stringResource(
 /** Pill toggle used for sort options, categories and brands. */
 @Composable
 fun Chip(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    // Filter chip (ui.md 2.3): 20 corner, 13/800; the chosen one is solid blue with white text.
     val shape = RoundedCornerShape(20.dp)
     Row(
         modifier.height(40.dp).tap(pressedScale = 0.95f, haptic = true, onClick = onClick)
-            .then(
-                if (selected) Modifier.background(Palette.BlueTint, shape).border(1.5.dp, Palette.Blue, shape)
-                else Modifier.background(Color.White, shape).border(1.dp, Color(0x140A1033), shape),
-            )
+            .then(if (selected) Modifier.background(Palette.Blue, shape) else Modifier.background(Color.White, shape))
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        if (selected) Icon(Icons.Check, 15.dp, Palette.Blue, 2.6f)
-        Txt(label, ui(13.5f, if (selected) 800 else 700, if (selected) Palette.BlueDeep else Palette.Body), maxLines = 1)
+        if (selected) Icon(Icons.Check, 15.dp, Color.White, 2.6f)
+        Txt(label, ui(13f, 800, if (selected) Color.White else Palette.Body), maxLines = 1)
     }
 }
 
@@ -135,24 +134,28 @@ fun Chip(label: String, selected: Boolean, modifier: Modifier = Modifier, onClic
 @Composable
 fun FilterBar(query: ProductQuery, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box {
-            Row(
-                Modifier.height(40.dp).tap(pressedScale = 0.95f, onClick = onOpen).glass(RoundedCornerShape(20.dp)).padding(horizontal = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Icon(Icons.Sliders, 17.dp, Palette.Ink, 2f)
-                Txt(stringResource(Res.string.filters), ui(13.5f, 800))
+        // Sort & filter button (ui.md 2.3): glass, 40 high, 20 corner, 18 icon, 13/800 deep-blue label, a blue count bubble.
+        Row(
+            Modifier.height(40.dp).tap(pressedScale = 0.95f, onClick = onOpen).glass(RoundedCornerShape(20.dp)).padding(start = 14.dp, end = if (query.filterCount > 0) 10.dp else 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(Icons.Sliders, 18.dp, Palette.BlueDeep, 2f)
+            Txt(stringResource(Res.string.filters), ui(13f, 800, Palette.BlueDeep))
+            if (query.filterCount > 0) {
+                Box(
+                    Modifier.defaultMinSize(minWidth = 20.dp).height(20.dp).background(Palette.Blue, RoundedCornerShape(10.dp)).padding(horizontal = 6.dp),
+                    contentAlignment = Alignment.Center,
+                ) { Txt(query.filterCount.toString(), ui(11f, 800, Color.White)) }
             }
-            if (query.filterCount > 0) CountBadge(query.filterCount, Modifier.align(Alignment.TopEnd).offset(4.dp, (-4).dp), small = true)
         }
         Row(
             Modifier.height(40.dp).tap(pressedScale = 0.95f, onClick = onOpen).glass(RoundedCornerShape(20.dp)).padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Icon(Icons.Sort, 17.dp, Palette.Ink, 2f)
-            Txt(sortLabel(query.sort), ui(13.5f, 700, Palette.Body), maxLines = 1)
+            Icon(Icons.Sort, 18.dp, Palette.BlueDeep, 2f)
+            Txt(sortLabel(query.sort), ui(13f, 800, Palette.BlueDeep), maxLines = 1)
         }
     }
 }
@@ -163,7 +166,7 @@ fun PriceRangeSlider(min: Int, max: Int, onChange: (Int, Int) -> Unit, modifier:
     val currentMin by rememberUpdatedState(min)
     val currentMax by rememberUpdatedState(max)
     val change by rememberUpdatedState(onChange)
-    val thumb = 26.dp
+    val thumb = 22.dp
     Box(
         modifier.fillMaxWidth().height(44.dp)
             .pointerInput(Unit) {
@@ -198,8 +201,8 @@ fun PriceRangeSlider(min: Int, max: Int, onChange: (Int, Int) -> Unit, modifier:
                 val w = size.width - 2 * r
                 val x0 = r + w * min / PRICE_CEILING.toFloat()
                 val x1 = r + w * max / PRICE_CEILING.toFloat()
-                val track = 4.dp.toPx()
-                drawRoundRect(Color(0xFFE4E8F2), Offset(r, y - track / 2), Size(w, track), CornerRadius(track))
+                val track = 5.dp.toPx()
+                drawRoundRect(Palette.Mist, Offset(r, y - track / 2), Size(w, track), CornerRadius(track))
                 drawRoundRect(Grad.Blue, Offset(x0, y - track / 2), Size(x1 - x0, track), CornerRadius(track))
                 for (x in listOf(x0, x1)) {
                     drawCircle(Color(0x33102060), r + 2.dp.toPx(), Offset(x, y + 2.dp.toPx()))
@@ -247,7 +250,7 @@ fun BoxScope.FilterSheet(
     ) {
         Column(
             Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             FilterSection(stringResource(Res.string.sort_by)) {
                 SortOrder.entries.forEach { s -> Chip(sortLabel(s), draft.sort == s) { draft = draft.copy(sort = s) } }

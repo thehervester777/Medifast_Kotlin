@@ -131,9 +131,9 @@ that order; `Offer` opens Good Discount.
 |---|---|---|
 | `POST auth/login` | `{ "phone", "password" }` | `Session` |
 | `POST auth/register` | `{ "shop", "email", "phone", "division", "district", "area", "address", "password" }` | `Session` |
-| `POST auth/otp` | `{ "phone" }` — send a 6-digit SMS code | `204` |
-| `POST auth/otp/verify` | `{ "phone", "code" }` | `{ "resetToken": "…" }` (short-lived) |
-| `POST auth/password/reset` | `{ "resetToken", "password" }` | `204` |
+| `POST auth/otp` | `{ "phone" }` — issue a 6-digit code (valid 10 min; asking again within 30 s keeps the same code). The MediFast admin panel shows it on the customer's page for staff to read out; a deployment with an SMS provider would text it instead | `204` |
+| `POST auth/otp/verify` | `{ "phone", "code" }` — the code must match; 5 wrong tries burn it | `{ "resetToken": "…" }` (random, single-use, 15 min); `400` when wrong or expired |
+| `POST auth/password/reset` | `{ "resetToken", "password" }` — password of 6+ characters | `204`; `400` when the token is unknown, used or expired |
 | `POST me/password` 🔒 | `{ "current", "new" }` | `204`; `4xx` with message if `current` is wrong |
 | `GET me` 🔒 | — | `Profile` |
 | `PUT me` 🔒 | `Profile` | updated `Profile` |
@@ -195,12 +195,37 @@ cap or reject quantities above stock, and reject out-of-stock items with a messa
 
 The unread count on the bell comes from `GET notifications`.
 
+### Real-time updates
+
+| Method & path | Response |
+|---|---|
+| `GET status` | `{ maintenance, message, until }`. Answers even during maintenance. |
+| `GET live?key=<last key>` | `{ key, maintenance }`. A long poll: it answers at once if `key` is out of date, otherwise it holds the request (up to ~22 s) and answers as soon as anything this pharmacy sees changes (maintenance, an order status, a reply, prices, stock). Call it again with the new key. Works without a token too (maintenance only). |
+
+During maintenance every other call returns `503` with `{ "message", "maintenance": true, "until" }`; `support`, `locations`, `status` and `live` keep answering.
+
+### Delivery speed, cancel requests, spin & win, referral codes
+
+| Method & path | Body | Response |
+|---|---|---|
+| `POST orders/quote` 🔒 | `{ "lines": […], "delivery": "standard" \| "express" }` | `Quote`; express uses the area's express charge |
+| `POST orders` 🔒 | adds `"delivery": "standard" \| "express"` | `Order` with `delivery`, `cancelRequest`, `prize`, `canSpin`, `canCancel` |
+| `POST orders/{id}/cancel-request` 🔒 | `{ "reason": "…" }` | the `Order` with `cancelRequest: "requested"`; only while Pending or Confirmed. Staff approve or refuse in the admin panel. |
+| `GET rewards` 🔒 | — | `{ spinMinOrder, prizes: [{ id, title, color, category }] }` (prizes still in stock) |
+| `POST orders/{id}/spin` 🔒 | — | `{ id, title, color, category }`; the **server** picks the prize by weight and reduces its stock. `409` if already played. |
+| `POST auth/register` | adds optional `"referralCode"` | `400` with a message if the code is unknown, expired or used up |
+
+An `Order` has `canSpin` when the order total reaches the Tier 2 minimum and its spin has not been played. A pharmacy that signed up with a referral code gets the code's discount on its **first** order.
+
 ### Support
 
 | Method & path | Body | Response |
 |---|---|---|
 | `GET support` 🔒 | — | `SupportInfo` |
-| `POST support/messages` 🔒 | `{ "topic": "Order", "message": "…" }` | `204` |
+| `POST support/messages` 🔒 | `{ "topic": "Order", "message": "…" }` | `204` (starts a conversation) |
+| `GET support/tickets` 🔒 | — | `[{ id, code, subject, status, createdAt, messages: [{ fromSupport, text, at }] }]`, most recently active first |
+| `POST support/tickets/{id}/reply` 🔒 | `{ "message": "…" }` | the updated conversation |
+| `POST support/chat` 🔒 | `{ "message": "…" }` | live chat: adds the message to the open conversation (or starts one, subject "Live chat") and returns every conversation. Staff replies reach the app through `GET live` within milliseconds. |
 | `POST product-requests` 🔒 | `{ "customerName", "phone", "productName", "company", "quantity", "note" }` | `204` |
 
 ## Push notifications (FCM)

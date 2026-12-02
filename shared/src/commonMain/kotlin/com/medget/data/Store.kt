@@ -82,11 +82,30 @@ class AppStore(private val kv: KeyValueStore, private val scope: CoroutineScope,
     var unread by mutableIntStateOf(0)
         private set
 
+    /** Asks every open screen to refresh quietly (after a spin, a cancel request or a chat reply). */
+    fun refreshData() {
+        dataVersion++
+    }
+
     /** Bumped whenever orders or notifications change, so open screens refresh quietly. */
     var dataVersion by mutableIntStateOf(0)
         private set
 
-    var tickerVisible by mutableStateOf(true)
+    /** The announcement text the pharmacy dismissed; the ticker stays hidden until the announcement changes. */
+    var dismissedAnnouncement by mutableStateOf(kv.get(KEY_TICKER))
+        private set
+
+    fun dismissAnnouncement(text: String) {
+        dismissedAnnouncement = text
+        write(KEY_TICKER, text)
+    }
+
+    /** A short message shown over the whole app (limits, confirmations); the app's toast clears it. */
+    var message by mutableStateOf<String?>(null)
+
+    fun say(text: String) {
+        message = text
+    }
     var tab by mutableStateOf(Tab.Home)
         private set
 
@@ -140,6 +159,9 @@ class AppStore(private val kv: KeyValueStore, private val scope: CoroutineScope,
         knownStatuses.clear()
         cart.clear()
         saveCart()
+        express = false
+        orderAddress = null
+        prescriptionOk = false
         recentSearches.clear()
         kv.remove(KEY_RECENT)
         cache.clear()
@@ -200,12 +222,39 @@ class AppStore(private val kv: KeyValueStore, private val scope: CoroutineScope,
     val payable: Int get() = liveQuote?.total ?: cartTotal
     val nextOffer: NextOffer? get() = liveQuote?.nextOffer
 
+    /** Express delivery chosen at checkout (priced from the area's express charge). */
+    var express by mutableStateOf(false)
+
+    /** A one-off delivery address for the order being placed, so the saved profile address stays as it is. */
+    var orderAddress by mutableStateOf<String?>(null)
+
+    /** Where this order goes: the one-off address when one was typed, else the profile address. */
+    val deliverTo: String get() = orderAddress?.trim().takeUnless { it.isNullOrEmpty() } ?: profile.address
+
+    /** The pharmacy confirmed it will show a prescription for the prescription medicines in the bag. */
+    var prescriptionOk by mutableStateOf(false)
+
+    val needsPrescription: Boolean get() = cart.any { it.product.requiresPrescription }
+
+    /** What each delivery speed costs for the bag on screen (null until the server has priced it). */
+    var standardCharge by mutableStateOf<Int?>(null)
+        private set
+    var expressCharge by mutableStateOf<Int?>(null)
+        private set
+
     suspend fun refreshQuote() {
         if (cart.isEmpty() || session == null) {
             quote = null
+            standardCharge = null
+            expressCharge = null
             return
         }
-        quote = runCatching { api.quote(cart.map { PlaceOrderLine(it.product.id, it.qty) }) }.getOrNull()
+        val lines = cart.map { PlaceOrderLine(it.product.id, it.qty) }
+        val standard = runCatching { api.quote(lines, false) }.getOrNull()
+        val fast = runCatching { api.quote(lines, true) }.getOrNull()
+        standardCharge = standard?.delivery
+        expressCharge = fast?.delivery
+        quote = if (express) fast else standard
     }
 
     private fun saveCart() = write(KEY_CART, ApiJson.encodeToString(ListSerializer(CartLine.serializer()), cart.toList()))
@@ -214,8 +263,11 @@ class AppStore(private val kv: KeyValueStore, private val scope: CoroutineScope,
 
     suspend fun placeOrder(payment: PaymentMethod): Order {
         val order = api.placeOrder(
-            PlaceOrderRequest(cart.map { PlaceOrderLine(it.product.id, it.qty) }, profile.address, payment),
+            PlaceOrderRequest(cart.map { PlaceOrderLine(it.product.id, it.qty) }, deliverTo, payment, if (express) "express" else "standard"),
         )
+        express = false
+        orderAddress = null
+        prescriptionOk = false
         cart.clear()
         saveCart()
         knownStatuses[order.id] = order.status
@@ -255,6 +307,11 @@ class AppStore(private val kv: KeyValueStore, private val scope: CoroutineScope,
     suspend fun refreshUnread() {
         if (session == null) return
         unread = runCatching { api.notifications().count { !it.read } }.getOrDefault(unread)
+    }
+
+    /** Marks notices read from a screen that is about to close: it must finish even after that screen is gone. */
+    fun markReadSoon(ids: List<String>) {
+        scope.launch { markRead(ids) }
     }
 
     suspend fun markRead(ids: List<String>) {
@@ -309,6 +366,42 @@ class AppStore(private val kv: KeyValueStore, private val scope: CoroutineScope,
         },
     )
 
+    /**
+     * Real-time updates: a long poll the server answers the moment something this pharmacy sees changes
+     * (maintenance switched on or off, an order moving to the next status, a reply from support, a new
+     * price or stock level). The app then refreshes quietly and raises a notification for order changes.
+     */
+    private suspend fun liveLoop() {
+        if (demo) return
+        var key = ""
+        var token: String? = null
+        while (true) {
+            if (!Connectivity.online.value) {
+                delay(3_000)
+                continue
+            }
+            val now = session?.token
+            if (now != token) {
+                token = now
+                key = ""
+            }
+            val live = runCatching { api.live(key) }.getOrNull()
+            if (live == null) {
+                delay(4_000)
+                continue
+            }
+            val was = maintenance != null
+            maintenance = if (live.maintenance.maintenance) live.maintenance else null
+            if (was && maintenance == null) dataVersion++
+            if (key.isNotEmpty() && live.key != key) {
+                if (session != null) syncOrders()
+                dataVersion++
+            }
+            key = live.key
+            delay(300)
+        }
+    }
+
     /** Background work while the app is open: order-status polling and push-token registration. */
     fun startSync() {
         scope.launch {
@@ -338,6 +431,7 @@ class AppStore(private val kv: KeyValueStore, private val scope: CoroutineScope,
                 delay(if (maintenance != null) 8_000 else 20_000)
             }
         }
+        scope.launch { liveLoop() }
     }
 
     // ---------------------------------------------------------------------------- searches
@@ -371,6 +465,7 @@ class AppStore(private val kv: KeyValueStore, private val scope: CoroutineScope,
         const val KEY_CART = "cart"
         const val KEY_RECENT = "recent_searches"
         const val KEY_STATUSES = "order_statuses"
+        const val KEY_TICKER = "dismissed_announcement"
     }
 }
 

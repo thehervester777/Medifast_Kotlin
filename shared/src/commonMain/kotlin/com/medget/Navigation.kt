@@ -42,6 +42,7 @@ enum class ListKind { Category, Brand, GoodDiscount, NewArrivals }
 @Serializable object ChangePasswordRoute
 @Serializable object ContactRoute
 @Serializable object RequestRoute
+@Serializable object ChatRoute
 
 fun artKey(origin: String, productId: String) = "art/$origin/$productId"
 

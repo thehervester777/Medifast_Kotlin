@@ -114,7 +114,10 @@ class FakeApiTest {
         val order = api.placeOrder(PlaceOrderRequest(listOf(PlaceOrderLine("stonil", 2)), "kodomtoli", PaymentMethod.Credit))
         assertEquals("MG-24018", order.number)
         assertEquals(OrderStatus.Pending, order.status)
-        assertEquals(3250, order.total)
+        // The demo charges standard delivery like the real service: the total is the items plus 60.
+        assertEquals(60, order.deliveryCharge)
+        assertEquals("standard", order.delivery)
+        assertEquals(3250 + 60, order.total)
         assertEquals(PaymentMethod.Credit, order.payment)
 
         backend.now = NOW + 60_000
@@ -129,6 +132,79 @@ class FakeApiTest {
         // Every step raised a notification for the order.
         val notices = api.notifications().filter { it.orderId == order.id }
         assertEquals(5, notices.size)
+    }
+
+    @Test
+    fun expressDeliveryIsKeptAndChargedAtTheExpressRate() = runTest {
+        val backend = TestBackend()
+        val api = backend.api
+        backend.token = api.login(DEMO_PHONE, "abcd").token
+
+        val quote = api.quote(listOf(PlaceOrderLine("stonil", 1)), express = true)
+        assertEquals(120, quote.delivery)
+        assertEquals(1625 + 120, quote.total)
+
+        val order = api.placeOrder(PlaceOrderRequest(listOf(PlaceOrderLine("stonil", 1)), "kodomtoli", PaymentMethod.CashOnDelivery, "express"))
+        assertEquals("express", order.delivery)
+        assertEquals(120, order.deliveryCharge)
+        assertEquals(1625 + 120, order.total)
+        assertEquals("express", api.order(order.id).delivery)
+    }
+
+    @Test
+    fun everyCompanyInTheCatalogueCanBeBrowsedAndFiltered() = runTest {
+        val backend = TestBackend()
+        val api = backend.api
+        val names = api.brands().map { it.name }
+        // Not just four: every company that has products.
+        assertTrue(names.size > 8, names.toString())
+        assertTrue(names.any { it.startsWith("Square") })
+        assertTrue(names.any { it.startsWith("ACI") })
+        assertTrue(api.products(ProductQuery(brands = listOf("ACI Limited"))).isNotEmpty())
+    }
+
+    @Test
+    fun theBannerProductExists() = runTest {
+        val backend = TestBackend()
+        val api = backend.api
+        val banner = api.home().banners.first { it.art == "fexo" }
+        val product = api.product(banner.productId!!)
+        assertEquals(banner.percent, product.discount)
+        assertTrue(api.products(ProductQuery(search = "fexo")).isNotEmpty())
+    }
+
+    @Test
+    fun chatIsKeptAndTheDemoTeamAnswers() = runTest {
+        val backend = TestBackend()
+        val api = backend.api
+        backend.token = api.login(DEMO_PHONE, "abcd").token
+
+        val sent = api.chat("Hello")
+        assertEquals(1, sent.size)
+        assertEquals(1, sent[0].messages.size)          // the reply is not due yet
+        backend.now = NOW + 5_000
+        val later = api.conversations()
+        assertEquals(2, later[0].messages.size)
+        assertTrue(later[0].messages.last().fromSupport)
+    }
+
+    @Test
+    fun requestedProductsAreStored() = runTest {
+        val backend = TestBackend()
+        val api = backend.api
+        backend.token = api.login(DEMO_PHONE, "abcd").token
+        api.requestProduct(ProductRequest("Shifa", "01700000000", "Napa Extra", "Beximco", 5, ""))
+        assertTrue(backend.store.get("demo_requests_v1").orEmpty().contains("Napa Extra"))
+    }
+
+    @Test
+    fun passwordsAreNotKeptAsTyped() = runTest {
+        val backend = TestBackend()
+        val api = backend.api
+        api.register(Registration("Plain Test", "", "01811112222", "Dhaka", "Dhaka", "Dhanmondi", "Road 1", "secret1"))
+        val raw = backend.store.get("demo_backend_v1").orEmpty()
+        assertTrue("secret1" !in raw)
+        assertEquals("01811112222", api.login("01811112222", "secret1").profile.phone)
     }
 
     @Test

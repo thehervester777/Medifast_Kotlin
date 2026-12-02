@@ -69,8 +69,8 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
@@ -98,7 +98,6 @@ import com.medget.design.SoftButton
 import com.medget.design.Txt
 import com.medget.design.display
 import com.medget.design.navBarBottom
-import com.medget.design.shadows
 import com.medget.design.tap
 import com.medget.design.ui
 import com.medget.resources.Res
@@ -117,6 +116,8 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.roundToInt
+import androidx.compose.ui.semantics.role
+import com.medget.design.shadows
 
 /**
  * Home, Categories, Orders and Account under the floating glass tab bar, and the bag, opened from
@@ -292,6 +293,12 @@ private fun originOf(backdropAt: Array<LayoutCoordinates?>, holder: Array<Layout
     return if (r.isAttached && c.isAttached) r.localPositionOf(c, Offset.Zero) else Offset.Zero
 }
 
+/** The tab bar: 64 high, 16 from each side, 12 above the bottom edge, 12 between the bar and the bag button. */
+internal val BarHeight = 64.dp
+private val BarSide = 16.dp
+internal val BarBottom = 12.dp
+private val BarGap = 12.dp
+
 private class BarItem(val tab: Tab, val icon: IconSpec, val label: String)
 
 /**
@@ -330,21 +337,22 @@ private fun GlassTabBar(
         modifier
             .offset { IntOffset(0, y.value.roundToPx()) }
             .graphicsLayer { alpha = fade }
+            .then(if (shown) Modifier else Modifier.clearAndSetSemantics {})
             .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, bottom = 12.dp + navBarBottom()),
+            .padding(start = BarSide, end = BarSide, bottom = BarBottom + navBarBottom()),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(BarGap),
     ) {
         Box(
             Modifier
                 .weight(1f)
-                .height(64.dp)
+                .height(BarHeight)
                 .onGloballyPositioned { pill[0] = it }
                 .liquidGlass(backdrop, RoundedCornerShape(percent = 50), Color.White.copy(alpha = 0.42f), pillOrigin),
         ) {
             LiquidTabs(items, selected, shown, dotOn = if (store.unread > 0) Tab.Account else null) { store.showTab(it.tab) }
         }
-        Box(Modifier.size(64.dp)) {
+        Box(Modifier.size(BarHeight)) {
             Box(
                 Modifier
                     .matchParentSize()
@@ -373,7 +381,7 @@ private fun GlassTabBar(
  */
 @Composable
 private fun LiquidTabs(items: List<BarItem>, selected: Int, enabled: Boolean, dotOn: Tab?, onSelect: (BarItem) -> Unit) {
-    BoxWithConstraints(Modifier.fillMaxSize().padding(5.dp)) {
+    BoxWithConstraints(Modifier.fillMaxSize().padding(4.dp)) {
         val slot = with(LocalDensity.current) { maxWidth.toPx() } / items.size
         val left = remember { Animatable(selected * slot) }
         val right = remember { Animatable((selected + 1) * slot) }
@@ -433,7 +441,7 @@ private fun LiquidTab(item: BarItem, selected: Boolean, enabled: Boolean, dot: B
         verticalArrangement = Arrangement.Center,
     ) {
         Box(Modifier.graphicsLayer { scaleX = pop.value; scaleY = pop.value }) {
-            Icon(item.icon, 22.dp, ink, if (selected) 2.2f else 1.9f)
+            Icon(item.icon, 24.dp, ink, if (selected) 2.2f else 1.9f)
             if (dot) {
                 Box(
                     Modifier.align(Alignment.TopEnd).offset(3.dp, (-2).dp).size(9.dp)
@@ -463,7 +471,7 @@ private fun BoxScope.LogoutSheet() {
             Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 16.dp + navBarBottom()),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            IconTile(Icons.Logout, size = 56.dp, radius = 28.dp, bg = Palette.RedTint, fg = Palette.RedDeep, iconSize = 26.dp)
+            IconTile(Icons.Logout, size = 56.dp, radius = 18.dp, bg = Palette.RedTint, fg = Palette.RedDeep, iconSize = 26.dp)
             Txt(
                 stringResource(Res.string.logout_body), ui(15f, 600, Palette.Slate, 22f), Modifier.padding(top = 12.dp),
                 align = androidx.compose.ui.text.style.TextAlign.Center,

@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
@@ -61,7 +62,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -140,12 +140,10 @@ import com.medget.design.bangla
 import com.medget.design.byHeight
 import com.medget.design.card
 import com.medget.design.display
-import com.medget.design.enter
 import com.medget.design.floating
 import com.medget.design.glass
 import com.medget.design.headerTop
 import com.medget.design.navBarBottom
-import com.medget.design.shadows
 import com.medget.design.taka
 import com.medget.design.tap
 import com.medget.design.ui
@@ -181,6 +179,7 @@ import com.medget.resources.save_percent
 import com.medget.resources.search
 import com.medget.resources.search_for_products
 import com.medget.resources.search_hint
+import com.medget.resources.search_companies
 import com.medget.resources.search_products
 import com.medget.resources.similar_products
 import com.medget.resources.today_header
@@ -191,6 +190,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import androidx.compose.ui.focus.focusRequester
+import com.medget.design.enter
+import com.medget.design.shadows
 
 // =============================================================================================
 // Notifications
@@ -202,7 +204,7 @@ fun NotificationsScreen() {
     val nav = LocalNav.current
     val store = LocalStore.current
     val scope = rememberCoroutineScope()
-    val resource = rememberResource("notifications", cacheKey = "notifications", refreshKey = store.dataVersion) {
+    val resource = rememberResource("notifications", cacheKey = "notifications", refreshKey = store.dataVersion, pollMs = 8_000, alwaysFresh = true) {
         store.api.notifications()
     }
     val notices = resource.value.orEmpty()
@@ -233,9 +235,9 @@ fun NotificationsScreen() {
                         item("unread") {
                             Row(Modifier.fillMaxWidth().height(32.dp).animateItem().enter(Enter.Fade, 100), verticalAlignment = Alignment.CenterVertically) {
                                 Box(
-                                    Modifier.height(24.dp).background(Palette.BlueTint, RoundedCornerShape(12.dp)).padding(horizontal = 10.dp),
+                                    Modifier.height(22.dp).background(Palette.BlueTint, RoundedCornerShape(11.dp)).padding(horizontal = 10.dp),
                                     contentAlignment = Alignment.Center,
-                                ) { Txt(stringResource(Res.string.new_count, unread.size), ui(12f, 800, Palette.BlueDeep)) }
+                                ) { Txt(stringResource(Res.string.new_count, unread.size), ui(11.5f, 800, Palette.BlueDeep)) }
                                 Box(Modifier.weight(1f))
                                 TextLink(stringResource(Res.string.mark_all_read), { scope.launch { store.markRead(unread) } }, size = 13f)
                             }
@@ -278,7 +280,7 @@ private fun NoticeCard(notice: Notice, modifier: Modifier) {
     }
     Box(
         modifier.fillMaxWidth().tap(pressedScale = 0.98f) {
-            if (unread) scope.launch { store.markRead(listOf(notice.id)) }
+            if (unread) store.markReadSoon(listOf(notice.id))
             open?.invoke()
         },
     ) {
@@ -355,7 +357,10 @@ fun SearchScreen(route: SearchRoute) {
         Column(Modifier.fillMaxSize().padding(top = headerTop())) {
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 TopBar(stringResource(Res.string.search), nav::back)
-                SearchField(query, { query = it }, focus, Modifier.enter(Enter.Rise, 100)) {
+                SearchField(
+                    query, { query = it }, focus, Modifier.enter(Enter.Rise, 100),
+                    stringResource(if (seg == 1) Res.string.search_companies else Res.string.search_products),
+                ) {
                     focusManager.clearFocus()
                     settled = query.trim()
                     store.rememberSearch(settled)
@@ -439,6 +444,7 @@ private fun SearchField(
     onChange: (String) -> Unit,
     focus: FocusRequester,
     modifier: Modifier,
+    placeholder: String,
     onSubmit: () -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
@@ -465,7 +471,7 @@ private fun SearchField(
     ) {
         Icon(Icons.Search, 22.dp, Palette.Blue, 2f)
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-            if (value.isEmpty()) Txt(stringResource(Res.string.search_products), ui(16f, 500, Palette.Slate), maxLines = 1)
+            if (value.isEmpty()) Txt(placeholder, ui(16f, 500, Palette.Slate), maxLines = 1)
             BasicTextField(
                 value, onChange,
                 Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { focused = it.isFocused },
@@ -582,17 +588,16 @@ private fun LazyItemScope.CompanyRow(brand: com.medget.data.Brand, i: Int) {
     Row(
         Modifier.animateItem().enter(Enter.Slide, 60 + i * 50).fillMaxWidth()
             .tap(pressedScale = 0.98f) { nav.go(ProductListRoute(ListKind.Brand, brand.name, brand.name)) }
-            .card(RoundedCornerShape(20.dp)).padding(12.dp),
+            .card(RoundedCornerShape(24.dp)).heightIn(min = 60.dp).padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box(Modifier.size(44.dp).background(Color(brand.tint), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
-            Txt(brand.initial, display(18f, color = Color(brand.ink)))
+        // Company row (ui.md 3.7): a 44 tile (14 corner, blue tint, building 21), the name 14/700, a chevron 18.
+        Box(Modifier.size(44.dp).background(Palette.BlueTint, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
+            Icon(Icons.Building, 21.dp, Palette.Blue, 2f)
         }
-        Txt(brand.name, ui(15f, 800, Palette.Ink, 20f), Modifier.weight(1f), maxLines = 1)
-        Box(Modifier.size(36.dp).glass(CircleShape), contentAlignment = Alignment.Center) {
-            Icon(Icons.ChevronRight, 17.dp, Palette.Blue, 2.4f)
-        }
+        Txt(brand.name, ui(14f, 700, Palette.Ink, 20f), Modifier.weight(1f), maxLines = 1)
+        Icon(Icons.ChevronRight, 18.dp, Palette.Chevron, 2.2f)
     }
 }
 
@@ -613,7 +618,7 @@ fun RequestBanner(modifier: Modifier = Modifier) {
             Row(
                 Modifier.height(40.dp)
                     .shadows(RoundedCornerShape(20.dp), Shadows.WhitePill)
-                    .background(Color.White, RoundedCornerShape(20.dp)).padding(horizontal = 16.dp),
+                    .background(Color.White, RoundedCornerShape(20.dp)).padding(start = 16.dp, end = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
@@ -691,12 +696,12 @@ private fun ProductTopBar(modifier: Modifier) {
     val nav = LocalNav.current
     val store = LocalStore.current
     Row(modifier.fillMaxWidth().height(44.dp).enter(Enter.Rise, 40), verticalAlignment = Alignment.CenterVertically) {
-        CircleButton(Icons.Back, nav::back)
+        CircleButton(Icons.Back, nav::back, iconSize = 20.dp, size = 40.dp)
         Txt(
             stringResource(Res.string.product_details), display(18f), Modifier.weight(1f).padding(horizontal = 8.dp),
             align = TextAlign.Center, maxLines = 1, fit = true,
         )
-        CircleButton(Icons.Bag, { nav.tab(Tab.Cart) }, badge = store.cart.size)
+        CircleButton(Icons.Bag, { nav.tab(Tab.Cart) }, badge = store.cart.size, iconSize = 20.dp, size = 40.dp)
     }
 }
 
@@ -731,12 +736,17 @@ private fun ProductContent(product: Product, route: ProductRoute, list: androidx
                         .border(1.dp, Palette.Blue.copy(alpha = 0.1f), CircleShape),
                 )
                 if (product.discount > 0) {
+                    // Out of stock: the same grey badge the list card shows, never a bright red offer.
+                    val live = product.inStock
                     Box(
                         Modifier.align(Alignment.TopEnd).padding(16.dp).height(30.dp)
-                            .shadows(RoundedCornerShape(15.dp), listOf(Elevation(8.dp, 16.dp, (-8).dp, Color(0xB3C81428))))
-                            .background(Grad.Red, RoundedCornerShape(15.dp)).padding(horizontal = 12.dp),
+                            .then(
+                                if (live) Modifier.shadows(RoundedCornerShape(15.dp), listOf(Elevation(8.dp, 16.dp, (-8).dp, Color(0xB3C81428)))).background(Grad.Red, RoundedCornerShape(15.dp))
+                                else Modifier.background(Palette.Disabled, RoundedCornerShape(15.dp)),
+                            )
+                            .padding(horizontal = 12.dp),
                         contentAlignment = Alignment.Center,
-                    ) { Txt(stringResource(Res.string.percent_off, "${product.discount}%"), ui(13f, 800, Color.White)) }
+                    ) { Txt(stringResource(Res.string.percent_off, "${product.discount}%"), ui(13f, 800, if (live) Color.White else Palette.Slate)) }
                 }
                 ProductShot(
                     product, 184.dp,
@@ -822,7 +832,7 @@ private fun ProductContent(product: Product, route: ProductRoute, list: androidx
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     itemsIndexed(others, key = { _, p -> p.id }) { i, p ->
-                        ProductCard(p, "similar-${product.id}", Modifier.width(168.dp).enter(Enter.Rise, 440 + i.coerceAtMost(3) * 60))
+                        ProductCard(p, "similar-${product.id}", Modifier.width(172.dp).enter(Enter.Rise, 440 + i.coerceAtMost(3) * 60))
                     }
                 }
             }
@@ -841,18 +851,34 @@ private fun DetailRow(icon: com.medget.design.IconSpec, label: String, value: St
     }
 }
 
-/** Quantity and Add to Cart, pinned to the bottom. Quantity is capped by the stock on hand. */
+/**
+ * Quantity and Add to Cart, pinned to the bottom. While the product is in the bag the stepper IS the bag's
+ * quantity (and the button reads View Cart); before that it picks how many to add. Capped by the stock on hand.
+ */
 @Composable
 private fun ProductActions(product: Product, modifier: Modifier) {
     val nav = LocalNav.current
     val store = LocalStore.current
     var qty by rememberSaveable { mutableIntStateOf(1) }
-    var added by rememberSaveable { mutableStateOf(false) }
+    val inCart = store.qty(product.id)
+    val shown = if (inCart > 0) inCart else qty
+    val limit = limitMessage(product)
     ActionBar(modifier) {
         if (product.inStock) {
-            Stepper(qty, { qty = (qty - 1).coerceAtLeast(1) }, { qty = (qty + 1).coerceAtMost(product.maxOrder) }, width = 128.dp, height = 56.dp)
+            Stepper(
+                shown,
+                onDec = { if (inCart > 1) store.setQty(product, inCart - 1) else if (inCart == 0) qty = (qty - 1).coerceAtLeast(1) },
+                onInc = {
+                    when {
+                        shown >= product.maxOrder -> store.say(limit)
+                        inCart > 0 -> store.setQty(product, inCart + 1)
+                        else -> qty += 1
+                    }
+                },
+                width = 128.dp, height = 56.dp, canIncrease = shown < product.maxOrder,
+            )
             AnimatedContent(
-                added,
+                inCart > 0,
                 Modifier.weight(1f),
                 transitionSpec = { (fadeIn(tween(200)) + scaleIn(tween(450, easing = Ease.Spring), 0.8f)) togetherWith fadeOut(tween(150)) },
                 label = "add",
@@ -873,7 +899,7 @@ private fun ProductActions(product: Product, modifier: Modifier) {
                     }
                 } else {
                     PrimaryButton(
-                        stringResource(Res.string.add_to_cart), { store.add(product, qty); added = true }, Modifier.fillMaxWidth(),
+                        stringResource(Res.string.add_to_cart), { store.add(product, qty) }, Modifier.fillMaxWidth(),
                         leading = Icons.Bag,
                     )
                 }
@@ -883,7 +909,6 @@ private fun ProductActions(product: Product, modifier: Modifier) {
         }
     }
 }
-
 @Composable
 private fun StockCard(product: Product, modifier: Modifier) {
     val shape = RoundedCornerShape(24.dp)
@@ -899,7 +924,7 @@ private fun StockCard(product: Product, modifier: Modifier) {
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         if (inStock) {
-            BlueTile(Icons.Check)
+            BlueTile(Icons.Check, size = 44.dp, radius = 14.dp, iconSize = 22.dp)
         } else {
             Box(
                 Modifier.size(44.dp).background(Grad.Red, RoundedCornerShape(14.dp)),

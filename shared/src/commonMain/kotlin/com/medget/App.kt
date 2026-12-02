@@ -66,7 +66,10 @@ import coil3.network.ktor3.KtorNetworkFetcherFactory
 import coil3.request.crossfade
 import com.medget.data.AppStore
 import com.medget.data.LocalStore
+import androidx.compose.foundation.layout.padding
 import com.medget.design.AdaptiveScreen
+import com.medget.design.Toast
+import com.medget.design.navBarBottom
 import com.medget.design.AngleGradient
 import com.medget.design.Ease
 import com.medget.design.Elevation
@@ -83,6 +86,7 @@ import com.medget.design.Palette
 import com.medget.design.rememberFonts
 import com.medget.design.shadows
 import com.medget.ui.ChangePasswordScreen
+import com.medget.ui.ChatScreen
 import com.medget.ui.ContactScreen
 import com.medget.ui.ForgotScreen
 import com.medget.ui.LoginScreen
@@ -247,10 +251,12 @@ fun MedgetApp(startDestination: Any? = null, configure: (AppStore) -> Unit = {})
                         screen<ChangePasswordRoute> { ChangePasswordScreen() }
                         screen<ContactRoute> { ContactScreen() }
                         screen<RequestRoute> { RequestScreen() }
+                        screen<ChatRoute> { ChatScreen() }
                     }
                 }
             }
             MaintenanceOverlay()
+            Toast(store.message, { store.message = null }, Modifier.align(Alignment.BottomCenter).padding(bottom = 104.dp + navBarBottom()))
             OfflineBanner(Modifier.align(Alignment.TopCenter))
         }
     }
@@ -357,16 +363,17 @@ private val DesktopBackdrop = AngleGradient(
  */
 @Composable
 private fun PhoneFrame(content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit) {
-    BoxWithConstraints(Modifier.fillMaxSize().background(DesktopBackdrop)) {
+    // ui.md 1.1: on the web and desktop the app sits in a 390 x min(844, window - 48) frame, corner 44, on #E4E9F4.
+    BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFFE4E9F4))) {
         if (maxWidth <= 600.dp) {
             AdaptiveScreen(Modifier.fillMaxSize(), content = content)
         } else {
-            val shape = RoundedCornerShape(36.dp)
+            val shape = RoundedCornerShape(44.dp)
             AdaptiveScreen(
                 Modifier.align(Alignment.Center)
-                    .width(430.dp)
-                    .height(min(maxHeight - 32.dp, 932.dp))
-                    .shadows(shape, listOf(Elevation(30.dp, 80.dp, (-20).dp, Color(0x4D102060))))
+                    .width(390.dp)
+                    .height(min(maxHeight - 48.dp, 844.dp))
+                    .shadows(shape, listOf(Elevation(40.dp, 80.dp, (-30).dp, Color(0x73102060))))
                     .clip(shape),
                 content = content,
             )
