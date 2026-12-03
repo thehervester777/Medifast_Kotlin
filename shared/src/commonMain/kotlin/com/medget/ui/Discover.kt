@@ -21,8 +21,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -60,13 +63,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.RadialGradientShader
 import androidx.compose.ui.graphics.Shader
 import androidx.compose.ui.graphics.ShaderBrush
@@ -160,6 +166,7 @@ import com.medget.resources.in_stock
 import com.medget.resources.manufacturer
 import com.medget.resources.mark_all_read
 import com.medget.resources.new_count
+import com.medget.resources.companies_count
 import com.medget.resources.no_companies
 import com.medget.resources.no_results
 import com.medget.resources.no_results_body
@@ -563,18 +570,40 @@ private fun CompanyResults(query: String) {
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 40.dp + navBarBottom()),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         when (val state = resource.state) {
-            Load.Loading -> items(4) { RowSkeleton(height = 68.dp) }
+            Load.Loading -> items(3) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    CompanyCardSkeleton(Modifier.weight(1f))
+                    CompanyCardSkeleton(Modifier.weight(1f))
+                }
+            }
             is Load.Failed -> item("error") { ErrorState(state.error, { resource.reload() }) }
             is Load.Ready -> {
                 val companies = if (q.isEmpty()) state.value else state.value.filter { it.name.contains(q, ignoreCase = true) }
                 if (companies.isEmpty()) {
                     item("none") { Txt(stringResource(Res.string.no_companies, q), ui(14f, 700, Palette.Slate)) }
                 }
-                itemsIndexed(companies, key = { _, c -> c.id }) { i, brand ->
-                    WithIntro(intro) { CompanyRow(brand, i) }
+                if (companies.isNotEmpty()) {
+                    item("count") {
+                        Txt(
+                            pluralStringResource(Res.plurals.companies_count, companies.size, companies.size),
+                            ui(13f, 600, Palette.Slate),
+                        )
+                    }
+                }
+                // Two to a row, 12 apart; both cards in a row take the taller one's height.
+                itemsIndexed(companies.chunked(2), key = { _, row -> row.first().id }) { r, row ->
+                    WithIntro(intro) {
+                        Row(
+                            Modifier.animateItem().fillMaxWidth().height(IntrinsicSize.Min),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            row.forEachIndexed { c, brand -> CompanyCard(brand, r * 2 + c, Modifier.weight(1f)) }
+                            if (row.size == 1) Spacer(Modifier.weight(1f))
+                        }
+                    }
                 }
             }
         }
@@ -582,22 +611,59 @@ private fun CompanyResults(query: String) {
     }
 }
 
+/**
+ * A company: a plate that takes the company's own colour as a soft gradient, a gradient monogram tile,
+ * a faint oversized initial bleeding off the corner and a small arrow as the tap hint; the name underneath.
+ */
 @Composable
-private fun LazyItemScope.CompanyRow(brand: com.medget.data.Brand, i: Int) {
+private fun CompanyCard(brand: com.medget.data.Brand, i: Int, modifier: Modifier) {
     val nav = LocalNav.current
-    Row(
-        Modifier.animateItem().enter(Enter.Slide, 60 + i * 50).fillMaxWidth()
-            .tap(pressedScale = 0.98f) { nav.go(ProductListRoute(ListKind.Brand, brand.name, brand.name)) }
-            .card(RoundedCornerShape(24.dp)).heightIn(min = 60.dp).padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    val tint = Color(brand.tint)
+    val ink = Color(brand.ink)
+    Column(
+        modifier.fillMaxHeight().enter(Enter.Rise, 60 + i.coerceAtMost(8) * 50)
+            .tap(pressedScale = 0.97f) { nav.go(ProductListRoute(ListKind.Brand, brand.name, brand.name)) }
+            .card(RoundedCornerShape(24.dp)).padding(8.dp),
     ) {
-        // Company row (ui.md 3.7): a 44 tile (14 corner, blue tint, building 21), the name 14/700, a chevron 18.
-        Box(Modifier.size(44.dp).background(Palette.BlueTint, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
-            Icon(Icons.Building, 21.dp, Palette.Blue, 2f)
+        Box(
+            Modifier.fillMaxWidth().height(88.dp).clip(RoundedCornerShape(18.dp))
+                .background(Brush.linearGradient(listOf(tint, lerp(tint, ink, 0.16f)))),
+        ) {
+            Txt(
+                brand.initial, display(96f, 800, ink.copy(alpha = 0.08f)),
+                Modifier.align(Alignment.BottomEnd).offset(x = 12.dp, y = 8.dp),
+            )
+            Box(
+                Modifier.align(Alignment.CenterStart).padding(start = 12.dp).size(48.dp)
+                    .background(Brush.linearGradient(listOf(lerp(ink, Color.White, 0.18f), ink)), RoundedCornerShape(16.dp)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Txt(brand.initial, display(22f, color = Color.White))
+            }
+            Box(
+                Modifier.align(Alignment.TopEnd).padding(8.dp).size(26.dp).background(Color.White.copy(alpha = 0.85f), CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.ArrowRight, 14.dp, ink, 2.4f)
+            }
         }
-        Txt(brand.name, ui(14f, 700, Palette.Ink, 20f), Modifier.weight(1f), maxLines = 1)
-        Icon(Icons.ChevronRight, 18.dp, Palette.Chevron, 2.2f)
+        Txt(
+            brand.name, ui(13.5f, 700, Palette.Ink, 18f),
+            Modifier.padding(start = 6.dp, end = 6.dp, top = 11.dp, bottom = 6.dp),
+            maxLines = 3,
+        )
+    }
+}
+
+/** Placeholder with the shape of a company card. */
+@Composable
+private fun CompanyCardSkeleton(modifier: Modifier) {
+    Column(modifier.card(RoundedCornerShape(24.dp)).padding(8.dp)) {
+        Bone(null, 88.dp, radius = 18.dp)
+        Column(Modifier.padding(start = 6.dp, end = 6.dp, top = 12.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Bone(null, 12.dp)
+            Bone(70.dp, 12.dp)
+        }
     }
 }
 

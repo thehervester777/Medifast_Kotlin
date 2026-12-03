@@ -46,6 +46,10 @@
         <item quantity="one">%1$d product</item>
         <item quantity="other">%1$d products</item>
     </plurals>
+    <plurals name="companies_count">
+        <item quantity="one">%1$d company</item>
+        <item quantity="other">%1$d companies</item>
+    </plurals>
     <plurals name="results_count">
         <item quantity="one">%1$d result</item>
         <item quantity="other">%1$d results</item>

@@ -147,7 +147,7 @@ Use `4xx` + `message` for "No account found for this number", "Incorrect passwor
 |---|---|
 | `GET home` 🔒 | `{ "banners": [Banner], "brands": [Brand], "rails": [Rail], "announcement": "…" or null }` |
 | `GET categories` 🔒 | `[Category]` |
-| `GET brands` 🔒 | `[Brand]` — the Top Brands strip and the Companies tab in search |
+| `GET brands` 🔒 | `[Brand]` — every active company, most products first: the Companies tab in search and the brand filter. (The Top Brands strip is the `brands` list inside `GET home`.) |
 | `GET products` 🔒 | `[Product]` (query parameters below) |
 | `GET products/{id}` 🔒 | `Product`; `404` + message if gone |
 

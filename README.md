@@ -42,7 +42,8 @@ Medifast_Kotlin/
   generic name, stock and quantity selector; similar products.
 - **Search:** by product name, brand, generic name or manufacturer; sort by price/discount/newest;
   filter by category, brand and price range; recent searches; a Request Product shortcut when
-  nothing matches; a Companies tab.
+  nothing matches; a Companies tab that lists every company as a two-column grid of cards (the
+  company's initial on a plate in its own colour, name underneath) and opens that company's products.
 - **Cart and checkout:** the bag button with live count beside the tab bar (and on catalogue
   screens), quantities limited to stock, delivery address from the profile, review sheet with
   payment method (cash on delivery / credit), slide to place the order, confirmation with order
